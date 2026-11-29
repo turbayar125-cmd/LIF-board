@@ -577,12 +577,9 @@ const curWeek = () => getDoc(SK('week:'+weekKey(S.date)), defWeek);
 const curMonth = () => getDoc(SK('month:'+monthKey(S.date)), defMonth);
 const wkey = () => SK('week:'+weekKey(S.date));
 // Чиглүүлэгч — долоо хоног бүр тусдаа; хоосон бол өмнөх долоо хоногийнхыг авна
-function leadersFor(){
-  const w = curWeek(); if(Array.isArray(w.leaders)) return w.leaders;
-  const cur = wkey(); const prev = Object.keys(S.docs).filter(k => k.startsWith(SK('week:')) && k < cur && Array.isArray(S.docs[k].data?.leaders)).sort().pop();
-  return prev ? S.docs[prev].data.leaders.slice() : settings().leaders.slice();
-}
-function setLeaders(list){ curWeek().leaders = list; commit(wkey()); }
+// Чиглүүлэгч — өдөр бүр тусдаа (сонгосон өдрийн)
+function leadersFor(){ const d = peek(dkey(), () => ({})); return Array.isArray(d.leaders) ? d.leaders.slice() : []; }
+function setLeaders(list){ getDoc(dkey(), () => ({})).leaders = list; commit(dkey()); }
 const mkey = () => SK('month:'+monthKey(S.date));
 
 /* ================= cloud sync ================= */
@@ -915,7 +912,7 @@ function viewDash(){
     <div class="kpi"><div class="v">${st.rate===null?'—':st.rate+'%'}</div><div class="l">Гүйцэтгэл</div></div>
     <div class="kpi"><div class="v">${st.people}</div><div class="l">Оролцсон хүн</div></div>
     <div class="kpi ${crit?'crit':''}"><div class="v">${crit}</div><div class="l">Критик эрсдэл</div></div>
-    <div class="leaders"><span class="lt"><i>🧭</i>Чиглүүлэгч<small>${weekKey(S.date)}</small></span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(n)); return `<div class="ldr"><span class="lav">${avatar(pp)}</span><div class="li"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ долоо хоногийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && ldrs.length < 12 ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
+    <div class="leaders"><span class="lt"><i>🧭</i>Чиглүүлэгч<small>${S.date.getMonth()+1}/${S.date.getDate()} · ${DOWL[S.date.getDay()]}</small></span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(n)); return `<div class="ldr"><span class="lav">${avatar(pp)}</span><div class="li"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ өдрийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && ldrs.length < 12 ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
   </div>`;
   const mbg = peek('mapbg', ()=>({})).img;
   return `<div class="dash dash2">${kpis}
@@ -1148,9 +1145,6 @@ function viewSet(){
     <div class="set-sec"><h3>Засах горимын PIN</h3>
       <div class="row"><div class="fld"><label>PIN (4–8 оронтой тоо, хоосон бол PIN шаардахгүй)</label><input class="inp" id="setPin" inputmode="numeric" maxlength="8" value="${esc(s.pin ?? '1234')}" style="width:12rem"></div></div>
       <p class="note">MAXHUB дээр “Харах горим”-оос “Засах горим” руу шилжихэд PIN асууна. Анхдагч PIN: 1234.</p>
-    </div>
-    <div class="set-sec"><h3>Үндсэн чиглүүлэгч</h3><p class="note">Долоо хоног бүрийн чиглүүлэгчийг Dashboard дээр шууд солино. Энд байгаа жагсаалт нь өмнөх долоо хоногийн бүртгэлгүй үед анхдагчаар ашиглагдана.</p>
-      <div class="cell" style="gap:.4rem">${s.leaders.map(n=>`<button class="pc ok" data-lrm="${esc(n)}"><span class="tx">${esc(n)}</span> <span class="st" style="color:var(--mut)">×</span></button>`).join('')}<button class="btn" data-ladd="1">+ Нэмэх</button></div>
     </div>
     <div class="set-sec"><h3>Engagement төрлүүд</h3>
       <div class="typerow note" style="margin-bottom:.2rem"><span>Код</span><span>Нэр</span><span>Өнгө</span><span>Давтамж</span><span>Мөр</span><span></span></div>
@@ -1652,7 +1646,7 @@ async function exportReport(per, shSel){
         if(days.some(x => inR(ymd(x)))){
           (w.map?.markers || []).forEach(mk => { if(mk.name && (!mk.date || inR(mk.date))){ rowsPin.push([mk.date || '', SN[sh], mk.c, tn(mk.c), mk.name]); P(mk.name).pins++; } });
           if((w.meeting?.people || []).length || w.meeting?.text) rowsMeet.push([`${m[1]}-W${m[2]}`, SN[sh], (w.meeting.people||[]).join(', '), w.meeting.text || '']);
-          if(Array.isArray(w.leaders) && w.leaders.length) rowsLead.push([`${m[1]}-W${m[2]}`, SN[sh], w.leaders.join(', ')]);
+          if(Array.isArray(w.leaders) && w.leaders.length) rowsLead.push([`${m[1]}-W${m[2]}`, SN[sh], w.leaders.join(', ')]); // хуучин (7 хоногоор)
         }
       }
       // од
@@ -1664,7 +1658,7 @@ async function exportReport(per, shSel){
         for(let i=1;i<=n;i++){ const ds = `${mk}-${pad(i)}`; if(!inR(ds)) continue; const a = (md.prio||{})[i], b = (md.qual||{})[i]; if(a || b) rowsCal.push([ds, SN[sh], a==='g'?'GREEN':a==='r'?'RED':'', b==='g'?'GREEN':b==='r'?'RED':'']); }
       }
       // өдрийн эрсдэлийн текст + бүртгэл
-      for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'day:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const ds = key.slice(-10); if(inR(ds) && doc.data?.risk) rowsRisk.push([ds, SN[sh], 'Өдрийн мэдээлэл', doc.data.risk, '', '', '']); }
+      for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'day:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const ds = key.slice(-10); if(inR(ds) && (doc.data?.leaders||[]).length) rowsLead.push([ds, SN[sh], doc.data.leaders.join(', ')]); if(inR(ds) && doc.data?.risk) rowsRisk.push([ds, SN[sh], 'Өдрийн мэдээлэл', doc.data.risk, '', '', '']); }
       const LV = { crit:'Критик', high:'Өндөр', med:'Дунд', low:'Бага' };
       for(const r of (S.docs[pre(sh)+'risks']?.data?.list || [])) if(!r.date || inR(r.date)) rowsRisk.push([r.date || '', SN[sh], LV[r.level] || r.level, r.text, r.area || '', r.owner || '', r.closed ? 'Хаагдсан' : 'Нээлттэй']);
       // Safeday (7 хоног бүр)
@@ -1709,7 +1703,7 @@ async function exportReport(per, shSel){
     add('Field Map', [['Огноо','Ээлж','Код','Төрөл','Нэр'], ...rowsPin], [12,8,7,28,30], true);
     add('Хурал', [['7 хоног','Ээлж','Хурал хийх хүмүүс','Тэмдэглэл'], ...rowsMeet], [12,8,50,60], true);
     add('Safeday', [['7 хоног','Ээлж','Нэр','Албан тушаал','Ярилцлага оруулсан'], ...rowsSafe.sort((x,y) => x[0].localeCompare(y[0]) || y[4]-x[4])], [12,8,30,26,12], true);
-    add('Чиглүүлэгч', [['7 хоног','Ээлж','Чиглүүлэгч'], ...rowsLead], [12,8,80], true);
+    add('Чиглүүлэгч', [['Огноо','Ээлж','Чиглүүлэгч'], ...rowsLead.sort((a,b) => a[0].localeCompare(b[0]))], [12,8,80], true);
     XLSX.writeFile(wb, `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`);
     toast(`Тайлан татлаа: ${rowsE.length} engagement`);
   }catch(err){ console.warn(err); toast(err.message || 'Тайлан гаргаж чадсангүй', true); }
@@ -1756,7 +1750,7 @@ document.addEventListener('click', e => {
   if(d.unstar){ const sd = getDoc(SK('stars'), ()=>({log:[]})); sd.log = sd.log.filter(x => x.id !== d.unstar); hideStarPop(); commit(SK('stars')); toast('Одыг буцаалаа'); return; }
   if(d.madd){ pickPerson({ title:'Хурал хийх хүн нэмэх', multi:true, onPick:n => { const m = curWeek().meeting; if(!m.people.includes(n)) m.people.push(n); commit(wkey(), {noRender:true}); S.needRender = true; } }); return; }
   if(d.mrm){ const m = curWeek().meeting; m.people = m.people.filter(x=>x!==d.mrm); commit(wkey()); return; }
-  if(d.wladd){ pickPerson({ title:'Энэ долоо хоногийн чиглүүлэгч', multi:true, onPick:n => { const l = leadersFor(); if(!l.includes(n)) l.push(n); curWeek().leaders = l; commit(wkey(), {noRender:true}); S.needRender = true; } }); return; }
+  if(d.wladd){ pickPerson({ title:`Чиглүүлэгч — ${S.date.getMonth()+1}/${S.date.getDate()} ${DOWL[S.date.getDay()]}`, multi:true, onPick:n => { const l = leadersFor(); if(!l.includes(n)) l.push(n); getDoc(dkey(), () => ({})).leaders = l; commit(dkey(), {noRender:true}); S.needRender = true; } }); return; }
   if(d.wlrm){ setLeaders(leadersFor().filter(x => x !== d.wlrm)); return; }
   if(d.wimg){ pickImage(url => { curWeek().meeting.img = url; commit(wkey()); toast('Зураг хадгаллаа'); }); return; }
   if(d.wimgrm){ if(!confirm('Зургийг устгах уу?')) return; curWeek().meeting.img = null; commit(wkey()); return; }
