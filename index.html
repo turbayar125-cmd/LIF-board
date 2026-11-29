@@ -1265,16 +1265,19 @@ function pickPerson({title, onPick, withStatus, multi, suggest, suggestTitle}){
   let status = 'ok', q = '';
   const recent = JSON.parse(localStorage.getItem('lif:recent')||'[]');
   const draw = () => {
-    const ps = allPeople(), ql = q.toLowerCase();
+    // Зөвхөн Онцлох (Excel) жагсаалтын ахлах ажилчид + Тохиргооны нэмэлт хүмүүс
+    const fl = featuredPeople(), ex = settings().extraPeople.map(p => ({...p, extra:true}));
+    const ps = fl.length ? [...fl, ...ex.filter(x => !fl.some(f => normName(f.name) === normName(x.name)))] : allPeople(), ql = q.toLowerCase();
+    const inList = n => ps.some(p => normName(p.name) === normName(n));
     const filt = ps.filter(p => !ql || (p.name+' '+p.role+' '+p.dept).toLowerCase().includes(ql));
     const ldr = settings().leaders;
     const btn = p => `<button data-pp="${esc(p.name)}">${avatar(p)}<span><b>${esc(p.name)}</b><small>${esc(p.role||'')}${p.dept?' · '+esc(p.dept):''}</small></span></button>`;
     let body = '';
     if(!ql){
-      if(suggest && suggest.length) body += `<div class="grp">${esc(suggestTitle || 'Санал болгох')}</div><div class="pick">${suggest.map(n => personByName(n) || {name:n}).map(btn).join('')}</div>`;
+      if(suggest && suggest.length && (suggest = suggest.filter(inList)).length) body += `<div class="grp">${esc(suggestTitle || 'Санал болгох')}</div><div class="pick">${suggest.map(n => personByName(n) || {name:n}).map(btn).join('')}</div>`;
       const lp = ldr.map(n => personByName(n) || {name:n});
       if(lp.length) body += `<div class="grp">Чиглүүлэгч</div><div class="pick">${lp.map(btn).join('')}</div>`;
-      const rp = recent.filter(n => !ldr.includes(n)).slice(0,12).map(n => personByName(n) || {name:n});
+      const rp = recent.filter(n => !ldr.includes(n) && inList(n)).slice(0,12).map(n => personByName(n) || {name:n});
       if(rp.length) body += `<div class="grp">Сүүлд сонгосон</div><div class="pick">${rp.map(btn).join('')}</div>`;
     }
     const byDept = {};
