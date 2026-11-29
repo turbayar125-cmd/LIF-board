@@ -904,7 +904,7 @@ function pinHTML(m, col){
 function viewDash(){
   const w = curWeek(), st = weekStats(w), m = curMonth(), p = calCount(m.prio), q = calCount(m.qual);
   const crit = (peek(SK('risks'), ()=>({list:[]})).list||[]).filter(r => !r.closed && r.level==='crit').length;
-  const ldrs = leadersFor();
+  const ldrs = leadersFor().slice(-1);
   const kpis = `<div class="kpis">
     <div class="kpi"><div class="v"><span class="g">${p.g}</span>/<span class="r">${p.r}</span></div><div class="l">1 Чухалчлах · G/R (сар)</div></div>
     <div class="kpi"><div class="v"><span class="g">${q.g}</span>/<span class="r">${q.r}</span></div><div class="l">2 Чанар · G/R (сар)</div></div>
@@ -912,7 +912,7 @@ function viewDash(){
     <div class="kpi"><div class="v">${st.rate===null?'—':st.rate+'%'}</div><div class="l">Гүйцэтгэл</div></div>
     <div class="kpi"><div class="v">${st.people}</div><div class="l">Оролцсон хүн</div></div>
     <div class="kpi ${crit?'crit':''}"><div class="v">${crit}</div><div class="l">Критик эрсдэл</div></div>
-    <div class="leaders"><span class="lt"><i>🧭</i>Чиглүүлэгч<small>${S.date.getMonth()+1}/${S.date.getDate()} · ${DOWL[S.date.getDay()]}</small></span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(n)); return `<div class="ldr"><span class="lav">${avatar(pp)}</span><div class="li"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ өдрийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && ldrs.length < 12 ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
+    <div class="leaders"><span class="lt"><i>🧭</i>Чиглүүлэгч<small>${S.date.getMonth()+1}/${S.date.getDate()} · ${DOWL[S.date.getDay()]}</small></span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(n)); return `<div class="ldr" ${S.edit?'data-wladd="1" style="cursor:pointer" title="Дарж солих"':''}><span class="lav">${avatar(pp)}</span><div class="li"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ өдрийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && !ldrs.length ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
   </div>`;
   const mbg = peek('mapbg', ()=>({})).img;
   return `<div class="dash dash2">${kpis}
@@ -1727,7 +1727,7 @@ function loginModal(){
 
 /* ================= events ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-tab]'); if(!t) return;
+  const t = e.target.closest('button,[data-tab],[data-wladd]'); if(!t) return;
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
@@ -1750,7 +1750,7 @@ document.addEventListener('click', e => {
   if(d.unstar){ const sd = getDoc(SK('stars'), ()=>({log:[]})); sd.log = sd.log.filter(x => x.id !== d.unstar); hideStarPop(); commit(SK('stars')); toast('Одыг буцаалаа'); return; }
   if(d.madd){ pickPerson({ title:'Хурал хийх хүн нэмэх', multi:true, onPick:n => { const m = curWeek().meeting; if(!m.people.includes(n)) m.people.push(n); commit(wkey(), {noRender:true}); S.needRender = true; } }); return; }
   if(d.mrm){ const m = curWeek().meeting; m.people = m.people.filter(x=>x!==d.mrm); commit(wkey()); return; }
-  if(d.wladd){ pickPerson({ title:`Чиглүүлэгч — ${S.date.getMonth()+1}/${S.date.getDate()} ${DOWL[S.date.getDay()]}`, multi:true, onPick:n => { const l = leadersFor(); if(!l.includes(n)) l.push(n); getDoc(dkey(), () => ({})).leaders = l; commit(dkey(), {noRender:true}); S.needRender = true; } }); return; }
+  if(d.wladd){ pickPerson({ title:`Чиглүүлэгч — ${S.date.getMonth()+1}/${S.date.getDate()} ${DOWL[S.date.getDay()]}`, onPick:n => { setLeaders([n]); } }); return; } // нэг өдөрт нэг чиглүүлэгч — сонгоход солигдоно
   if(d.wlrm){ setLeaders(leadersFor().filter(x => x !== d.wlrm)); return; }
   if(d.wimg){ pickImage(url => { curWeek().meeting.img = url; commit(wkey()); toast('Зураг хадгаллаа'); }); return; }
   if(d.wimgrm){ if(!confirm('Зургийг устгах уу?')) return; curWeek().meeting.img = null; commit(wkey()); return; }
