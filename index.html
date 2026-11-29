@@ -83,12 +83,18 @@ main{flex:1;min-height:0;padding:.7rem;overflow:auto}
 .kpi .v .g{color:var(--ok)} .kpi .v .r{color:var(--bad)}
 .kpi .l{font-size:.85rem;color:var(--mut);font-weight:600;margin-top:.15rem}
 .kpi.crit .v{color:var(--bad)}
-.leaders{flex:1;min-width:0;background:var(--card);border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);padding:.45rem .7rem;display:flex;align-items:center;gap:.6rem;overflow:hidden}
-.leaders .lt{font-weight:800;font-size:.9rem;writing-mode:horizontal-tb;color:var(--mut);white-space:nowrap}
-.leaders .ll{display:flex;gap:.45rem;overflow-x:auto;scrollbar-width:none}
-.ldr{display:flex;align-items:center;gap:.45rem;background:var(--y3);border:1px solid var(--line);border-radius:2rem;padding:.2rem .7rem .2rem .2rem;white-space:nowrap}
-.ldr b{font-size:.9rem;display:block;line-height:1.1}
-.ldr small{font-size:.75rem;color:var(--mut);display:block;line-height:1.1}
+.leaders{flex:1;min-width:0;background:linear-gradient(100deg,var(--ink) 0 9.5rem,var(--card) 9.5rem);border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);padding:.4rem .7rem .4rem 0;display:flex;align-items:center;gap:.8rem;overflow:hidden}
+.leaders .lt{width:9.5rem;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--y);font-weight:900;font-size:1.05rem;letter-spacing:.02em;line-height:1.15;text-align:center}
+.leaders .lt i{font-style:normal;font-size:1.4rem;line-height:1}
+.leaders .lt small{font-size:.7rem;font-weight:700;color:#cfc9b6;letter-spacing:0}
+.leaders .ll{display:flex;gap:.6rem;overflow-x:auto;scrollbar-width:none;align-items:center;flex:1;min-width:0}
+.ldr{position:relative;display:flex;align-items:center;gap:.65rem;background:linear-gradient(135deg,var(--y3),#fff);border:2px solid var(--y);border-radius:3rem;padding:.25rem 1.1rem .25rem .25rem;white-space:nowrap;box-shadow:0 .15rem .5rem rgba(0,0,0,.08)}
+.ldr .lav{display:grid;place-items:center;border-radius:50%;padding:.18rem;background:linear-gradient(145deg,#f7e7a1,#c9a03c 50%,#f3d77a);flex:none}
+.ldr .lav .av{width:3.4rem;height:3.4rem;font-size:1.1rem;border:2px solid #fff}
+.ldr .li b{font-size:1.12rem;font-weight:900;display:block;line-height:1.15}
+.ldr .li small{font-size:.82rem;color:var(--mut);display:block;line-height:1.2;font-weight:600}
+.ldr .lx{position:absolute;top:-.3rem;right:-.3rem;margin:0}
+body.night .leaders{background:linear-gradient(100deg,#0b2340 0 9.5rem,var(--card) 9.5rem)}
 
 .av{width:2.3rem;height:2.3rem;border-radius:50%;object-fit:cover;flex:none;background:var(--y);display:inline-grid;place-items:center;font-weight:800;font-size:.85rem;color:var(--ink);border:2px solid #fff}
 .av.lg{width:3.6rem;height:3.6rem;font-size:1.2rem}
@@ -909,7 +915,7 @@ function viewDash(){
     <div class="kpi"><div class="v">${st.rate===null?'—':st.rate+'%'}</div><div class="l">Гүйцэтгэл</div></div>
     <div class="kpi"><div class="v">${st.people}</div><div class="l">Оролцсон хүн</div></div>
     <div class="kpi ${crit?'crit':''}"><div class="v">${crit}</div><div class="l">Критик эрсдэл</div></div>
-    <div class="leaders"><span class="lt">Чиглүүлэгч</span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; return `<div class="ldr">${avatar(pp,'sm')}<div><b>${esc(n)}</b><small>${esc(pp.role||'')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ долоо хоногийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && ldrs.length < 12 ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
+    <div class="leaders"><span class="lt"><i>🧭</i>Чиглүүлэгч<small>${weekKey(S.date)}</small></span><div class="ll">${ldrs.length ? ldrs.map(n => { const pp = personByName(n) || {name:n}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(n)); return `<div class="ldr"><span class="lav">${avatar(pp)}</span><div class="li"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></div>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</div>`; }).join('') : `<span class="note">${S.edit?'“+” дарж энэ долоо хоногийн чиглүүлэгчийг нэмнэ':'—'}</span>`}${S.edit && ldrs.length < 12 ? '<button class="add" data-wladd="1" style="flex:none">+</button>' : ''}</div></div>
   </div>`;
   const mbg = peek('mapbg', ()=>({})).img;
   return `<div class="dash dash2">${kpis}
