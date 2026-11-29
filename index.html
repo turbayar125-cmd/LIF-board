@@ -305,6 +305,11 @@ body.night .sfr .bar{background:#dbe9f3}
 .sfr .bar.ok i{background:var(--ok)} .sfr .bar.mid i{background:var(--y)} .sfr .bar.no{background:#fee2e2}
 .sfr .nn.no{color:var(--bad)} .sfr .nn.ok{color:var(--ok)}
 .sfcap{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mut);padding:0 .5rem .2rem;flex:none}
+.ropts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.ropt{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;padding:.8rem;border:2px solid var(--line2);border-radius:.7rem;background:#fff;text-align:left}
+.ropt b{font-size:1.15rem} .ropt small{font-size:.78rem;color:var(--mut)}
+.ropt.on{border-color:var(--ink);background:var(--y3)}
+body.display #btnReport{display:none}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -450,6 +455,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <div class="sp"></div>
   <div class="sync" id="sync"><span class="dot"></span><span>…</span></div>
   <button class="sbtn light ed" id="btnSave">💾 Хадгалах</button>
+  <button class="sbtn" id="btnReport">📊 Тайлан (Excel)</button>
   <button class="sbtn light" id="btnBackup">⬇ Backup</button>
   <button class="sbtn light" id="btnRestore">⬆ Restore</button>
   <button class="sbtn" id="btnLogin"></button>
@@ -1574,6 +1580,120 @@ async function exportWeekExcel(){
   }catch(err){ toast(err.message, true); }
 }
 
+/* ================= 📊 Тайлан: 7 хоног / сар / жил → Excel ================= */
+function reportModal(){
+  const d = S.date, ws = weekDays(d);
+  const opt = (v, t, sub) => `<button class="ropt" data-rp="${v}"><b>${t}</b><small>${sub}</small></button>`;
+  openModal(`<div class="mh"><h2>📊 Тайлан татах (Excel)</h2><button class="x" data-close="1">×</button></div>
+    <div class="mb"><div class="grp" style="margin-top:0">Хугацаа</div>
+      <div class="ropts" id="rpP">${opt('week','7 хоног', `${weekKey(d)} · ${ws[0].getMonth()+1}/${ws[0].getDate()}–${ws[6].getMonth()+1}/${ws[6].getDate()}`)}${opt('month','Сар', `${d.getFullYear()} ${MON[d.getMonth()]}`)}${opt('year','Жил', `${d.getFullYear()} он`)}</div>
+      <div class="grp">Ээлж</div>
+      <div class="seg" id="rpS"><button data-rs="both" class="on">☀☾ Хоёулаа</button><button data-rs="day">☀ Өдөр</button><button data-rs="night">☾ Шөнө</button></div>
+      <p class="note" style="margin-top:1rem">Хугацааг дээд талын огноогоор тооцно. Өөр 7 хоног / сар / жилийн тайлан бол эхлээд огноогоо солино.</p></div>
+    <div class="mf"><button class="btn" data-close="1">Болих</button><button class="btn pri" id="rpGo">⬇ Excel татах</button></div>`, 'sm');
+  let per = 'week', sh = 'both';
+  const mark = () => document.querySelectorAll('#rpP .ropt').forEach(b => b.classList.toggle('on', b.dataset.rp === per));
+  mark();
+  $('#rpP').onclick = e => { const b = e.target.closest('[data-rp]'); if(b){ per = b.dataset.rp; mark(); } };
+  $('#rpS').onclick = e => { const b = e.target.closest('[data-rs]'); if(!b) return; sh = b.dataset.rs; [...$('#rpS').children].forEach(x => x.classList.toggle('on', x === b)); };
+  $('#rpGo').onclick = async () => { $('#rpGo').disabled = true; $('#rpGo').textContent = 'Бэлдэж байна…'; await exportReport(per, sh); closeModal(); };
+}
+function periodRange(per){
+  const d = S.date;
+  if(per === 'week'){ const ws = weekDays(d); return { from:ws[0], to:ws[6], label:`${weekKey(d)} (${ymd(ws[0])} – ${ymd(ws[6])})`, file:weekKey(d) }; }
+  if(per === 'month'){ const a = new Date(d.getFullYear(), d.getMonth(), 1), b = new Date(d.getFullYear(), d.getMonth()+1, 0); return { from:a, to:b, label:`${d.getFullYear()} ${MON[d.getMonth()]}`, file:monthKey(d) }; }
+  return { from:new Date(d.getFullYear(), 0, 1), to:new Date(d.getFullYear(), 11, 31), label:`${d.getFullYear()} он`, file:String(d.getFullYear()) };
+}
+async function exportReport(per, shSel){
+  try{
+    const XLSX = await loadXLSX();
+    const R = periodRange(per), from = ymd(R.from), to = ymd(R.to);
+    const shifts = shSel === 'both' ? ['day','night'] : [shSel];
+    const SN = { day:'Өдөр', night:'Шөнө' }, pre = sh => sh === 'night' ? 'n:' : '';
+    const stName = v => v === 'ok' ? '✓' : v === 'miss' ? '✗' : '';
+    const inR = ds => ds >= from && ds <= to;
+    const saveShift = S.shift;
+    const rowsE = [], rowsStar = [], rowsCal = [], rowsRisk = [], rowsPin = [], rowsMeet = [], rowsLead = [];
+    const per1 = {}; // хүн тус бүр
+    const P = n => { const k = normName(n); return per1[k] = per1[k] || { name:n, types:{}, total:0, ok:0, miss:0, stars:0, pins:0, shifts:new Set() }; };
+    for(const sh of shifts){
+      S.shift = sh; // typesFor() ээлжээр
+      const types = typesFor(), tn = c => (types.find(t => t.code === c) || {}).name || c;
+      // долоо хоногийн бичлэгүүд
+      for(const [key, doc] of Object.entries(S.docs)){
+        if(!key.startsWith(pre(sh) + 'week:')) continue; if(sh === 'day' && key.startsWith('n:')) continue;
+        const w = doc.data || {}, m = key.match(/(\d{4})-W(\d{2})$/); if(!m) continue;
+        // 7 хоногийн эхлэх Бямба гарагийг олох
+        let wsDate = null; for(let off = -10; off <= 10 && !wsDate; off++){ const t = new Date(+m[1], 0, 1 + (+m[2]-1)*7 + off); if(weekKey(t) === `${m[1]}-W${m[2]}` && weekStartDate(t).getTime() === t.getTime()) wsDate = t; }
+        if(!wsDate) continue;
+        const days = [...Array(7)].map((_,i) => addDays(wsDate, i));
+        for(const [code, g] of Object.entries(w.grid || {})) for(const [di, arr] of Object.entries(g)){
+          const dd = di === 'w' ? days[0] : days[+di]; if(!dd) continue; const ds = ymd(dd);
+          if(!inR(ds) && !(di === 'w' && days.some(x => inR(ymd(x))))) continue;
+          (arr || []).forEach(e => { if(!e || !e.name) return; slotSt(e);
+            rowsE.push([di === 'w' ? `${ymd(days[0])} – ${ymd(days[6])}` : ds, di === 'w' ? '7 хоногт 1' : DOWL[dd.getDay()], SN[sh], code, tn(code), e.name, stName(e.a), stName(e.b), e.note || '']);
+            const pp = P(e.name); pp.types[code] = (pp.types[code]||0) + 1; pp.total++; if(e.a === 'ok' || e.b === 'ok') pp.ok++; if(e.a === 'miss' || e.b === 'miss') pp.miss++; pp.shifts.add(SN[sh]); });
+        }
+        if(days.some(x => inR(ymd(x)))){
+          (w.map?.markers || []).forEach(mk => { if(mk.name && (!mk.date || inR(mk.date))){ rowsPin.push([mk.date || '', SN[sh], mk.c, tn(mk.c), mk.name]); P(mk.name).pins++; } });
+          if((w.meeting?.people || []).length || w.meeting?.text) rowsMeet.push([`${m[1]}-W${m[2]}`, SN[sh], (w.meeting.people||[]).join(', '), w.meeting.text || '']);
+          if(Array.isArray(w.leaders) && w.leaders.length) rowsLead.push([`${m[1]}-W${m[2]}`, SN[sh], w.leaders.join(', ')]);
+        }
+      }
+      // од
+      for(const e of (S.docs[pre(sh)+'stars']?.data?.log || [])) if(inR(e.date)){ rowsStar.push([e.date, DOWL[parseYmd(e.date).getDay()], SN[sh], e.name]); P(e.name).stars++; }
+      // Чухалчлах / Чанар
+      for(const [key, doc] of Object.entries(S.docs)){
+        if(!key.startsWith(pre(sh) + 'month:')) continue; if(sh === 'day' && key.startsWith('n:')) continue;
+        const mk = key.slice(-7), md = doc.data || {}; const n = new Date(+mk.slice(0,4), +mk.slice(5,7), 0).getDate();
+        for(let i=1;i<=n;i++){ const ds = `${mk}-${pad(i)}`; if(!inR(ds)) continue; const a = (md.prio||{})[i], b = (md.qual||{})[i]; if(a || b) rowsCal.push([ds, SN[sh], a==='g'?'GREEN':a==='r'?'RED':'', b==='g'?'GREEN':b==='r'?'RED':'']); }
+      }
+      // өдрийн эрсдэлийн текст + бүртгэл
+      for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'day:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const ds = key.slice(-10); if(inR(ds) && doc.data?.risk) rowsRisk.push([ds, SN[sh], 'Өдрийн мэдээлэл', doc.data.risk, '', '', '']); }
+      const LV = { crit:'Критик', high:'Өндөр', med:'Дунд', low:'Бага' };
+      for(const r of (S.docs[pre(sh)+'risks']?.data?.list || [])) if(!r.date || inR(r.date)) rowsRisk.push([r.date || '', SN[sh], LV[r.level] || r.level, r.text, r.area || '', r.owner || '', r.closed ? 'Хаагдсан' : 'Нээлттэй']);
+    }
+    S.shift = saveShift;
+    const sortD = a => a.sort((x,y) => String(x[0]).localeCompare(String(y[0])));
+    [rowsE, rowsStar, rowsCal, rowsRisk, rowsPin].forEach(sortD);
+    // Хүн тус бүр
+    const allCodes = [...new Set(Object.values(per1).flatMap(p => Object.keys(p.types)))];
+    const typeOrder = settings().types.map(t => t.code); allCodes.sort((a,b) => (typeOrder.indexOf(a)+99)%999 - (typeOrder.indexOf(b)+99)%999);
+    const people = Object.values(per1).sort((a,b) => b.total - a.total || b.stars - a.stars || a.name.localeCompare(b.name));
+    const pRows = people.map((p, i) => { const pp = personByName(p.name) || {}; const f = (featDoc().list||[]).find(x => normName(x.name) === normName(p.name)); return [i+1, p.name, f?.role || pp.role || '', f?.dept || pp.dept || '', [...p.shifts].join(', '), ...allCodes.map(c => p.types[c] || 0), p.total, p.ok, p.miss, p.stars, p.pins]; });
+    // Хураангуй
+    const cnt = c => rowsE.filter(r => r[3] === c).length;
+    const g1 = rowsCal.filter(r => r[2]==='GREEN').length, r1 = rowsCal.filter(r => r[2]==='RED').length, g2 = rowsCal.filter(r => r[3]==='GREEN').length, r2 = rowsCal.filter(r => r[3]==='RED').length;
+    const ok = rowsE.filter(r => r[6]==='✓' || r[7]==='✓').length, miss = rowsE.filter(r => r[6]==='✗' || r[7]==='✗').length;
+    const sum = [
+      ['LEADERSHIP IN THE FIELD — ТАЙЛАН'], [],
+      ['Хугацаа', R.label], ['Ээлж', shSel === 'both' ? 'Өдөр + Шөнө' : SN[shSel]], ['Татсан огноо', new Date().toLocaleString('mn-MN')], [],
+      ['ҮЗҮҮЛЭЛТ', 'ТОО'],
+      ['Нийт engagement (нэр бичигдсэн нүд)', rowsE.length],
+      ...settings().types.map(t => [`  ${t.code} — ${t.name}`, cnt(t.code)]),
+      ['✓ тэмдэглэгээтэй', ok], ['✗ тэмдэглэгээтэй', miss], ['Гүйцэтгэл (✓ / (✓+✗))', ok + miss ? Math.round(ok*100/(ok+miss)) + '%' : '—'],
+      ['Оролцсон хүн', people.filter(p => p.total).length],
+      ['Онцлох ярилцлагын од', rowsStar.length], ['Field Map pin', rowsPin.length],
+      ['1 Чухалчлах — GREEN / RED өдөр', `${g1} / ${r1}`], ['2 Чанар — GREEN / RED өдөр', `${g2} / ${r2}`],
+      ['Эрсдэлийн бүртгэл', rowsRisk.length], [],
+      ['ШИЛДЭГ 10 (engagement-ээр)'], ['#', 'Нэр', 'Engagement', 'Од'], ...people.slice(0,10).map((p,i) => [i+1, p.name, p.total, p.stars])
+    ];
+    const wb = XLSX.utils.book_new();
+    const add = (name, aoa, widths, filter) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if(widths) ws['!cols'] = widths.map(w => ({ wch:w })); if(filter && aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:aoa.length-1, c:aoa[0].length-1} }) }; XLSX.utils.book_append_sheet(wb, ws, name); };
+    add('Хураангуй', sum, [42, 28, 14, 8]);
+    add('Engagement', [['Огноо','Гараг','Ээлж','Код','Төрөл','Нэр','1-р тэмдэг','2-р тэмдэг','Тэмдэглэл'], ...rowsE], [22,10,8,7,28,28,10,10,30], true);
+    add('Хүн тус бүр', [['#','Нэр','Албан тушаал','Алба','Ээлж', ...allCodes, 'Нийт','✓','✗','Од','Pin'], ...pRows], [5,28,24,10,12, ...allCodes.map(() => 7), 8,6,6,6,6], true);
+    add('Онцлох од', [['Огноо','Гараг','Ээлж','Нэр'], ...rowsStar], [12,10,8,30], true);
+    add('Чухалчлах-Чанар', [['Огноо','Ээлж','1 Чухалчлах','2 Чанар'], ...rowsCal], [12,8,14,14], true);
+    add('Эрсдэл', [['Огноо','Ээлж','Түвшин','Тайлбар','Байршил','Хариуцагч','Төлөв'], ...rowsRisk], [12,8,16,50,16,18,12], true);
+    add('Field Map', [['Огноо','Ээлж','Код','Төрөл','Нэр'], ...rowsPin], [12,8,7,28,30], true);
+    add('Хурал', [['7 хоног','Ээлж','Хурал хийх хүмүүс','Тэмдэглэл'], ...rowsMeet], [12,8,50,60], true);
+    add('Чиглүүлэгч', [['7 хоног','Ээлж','Чиглүүлэгч'], ...rowsLead], [12,8,80], true);
+    XLSX.writeFile(wb, `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`);
+    toast(`Тайлан татлаа: ${rowsE.length} engagement`);
+  }catch(err){ console.warn(err); toast(err.message || 'Тайлан гаргаж чадсангүй', true); }
+}
+
 /* ================= login ================= */
 function loginModal(){
   if(!sb){ toast('Supabase сан ачаалж чадсангүй (интернэт шалгана уу)', true); return; }
@@ -1745,6 +1865,7 @@ $('#btnSave').onclick = async () => {
   if(S.cloud){ clearTimeout(pushTimer); await pushDirty(); toast(S.sync === 'ok' ? 'Хадгаллаа (cloud)' : 'Cloud-д хадгалж чадсангүй — дотор хадгалсан', S.sync !== 'ok'); }
   else toast('Энэ төхөөрөмжид хадгаллаа');
 };
+$('#btnReport').onclick = () => reportModal();
 $('#btnBackup').onclick = () => {
   const out = { app:'lif-board', v:1, at:new Date().toISOString(), docs:S.docs };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type:'application/json'}));
