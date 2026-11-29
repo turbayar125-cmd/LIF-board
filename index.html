@@ -1277,12 +1277,12 @@ function pickPerson({title, onPick, withStatus, multi, suggest, suggestTitle}){
       if(suggest && suggest.length && (suggest = suggest.filter(inList)).length) body += `<div class="grp">${esc(suggestTitle || 'Санал болгох')}</div><div class="pick">${suggest.map(n => personByName(n) || {name:n}).map(btn).join('')}</div>`;
       const lp = ldr.map(n => personByName(n) || {name:n});
       if(lp.length) body += `<div class="grp">Чиглүүлэгч</div><div class="pick">${lp.map(btn).join('')}</div>`;
-      const rp = recent.filter(n => !ldr.includes(n) && inList(n)).slice(0,12).map(n => personByName(n) || {name:n});
-      if(rp.length) body += `<div class="grp">Сүүлд сонгосон</div><div class="pick">${rp.map(btn).join('')}</div>`;
     }
     const byDept = {};
-    filt.forEach(p => (byDept[p.dept||'Бусад'] = byDept[p.dept||'Бусад'] || []).push(p));
-    for(const d of Object.keys(byDept).sort()) body += `<div class="grp">${esc(d)} (${byDept[d].length})</div><div class="pick">${byDept[d].map(btn).join('')}</div>`;
+    // Алба тодорхойгүй бол албан тушаалаас нь: OT → OT, Fuel → Fuel
+    const deptOf = p => p.dept || (/\bOT\b/i.test(p.role||'') ? 'OT' : /fuel/i.test(p.role||'') ? 'Fuel' : (p.role||'').match(/\b(BP|MT|CP|WH|QAQC|HSE|HR)\b/)?.[1] || 'Бусад');
+    filt.forEach(p => { const d = deptOf(p); (byDept[d] = byDept[d] || []).push(p); });
+    for(const d of Object.keys(byDept).sort((a,b) => (a==='Бусад') - (b==='Бусад') || a.localeCompare(b))) body += `<div class="grp">${esc(d)} (${byDept[d].length})</div><div class="pick">${byDept[d].map(btn).join('')}</div>`;
     if(ql) body = `<div class="pick"><button data-pp="${esc(q.trim())}" style="border-style:dashed"><span class="av">+</span><span><b>“${esc(q.trim())}”</b><small>Жагсаалтад байхгүй нэрээр нэмэх</small></span></button></div>` + body;
     if(!ps.length && !ql) body += `<p class="note">Ажилтны жагсаалт хоосон байна. Нэрийг дээрх талбарт бичээд нэмж болно, эсвэл нэвтэрч сургалтын системээс татна.</p>`;
     $('#pkBody').innerHTML = body;
