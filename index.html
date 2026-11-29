@@ -654,7 +654,7 @@ async function startCloud(){
 // fallback poll (realtime унтарсан тохиолдолд)
 setInterval(async () => {
   if(!S.cloud || S.dirty.size || S.drawing) return;
-  const keys = ['settings', wkey(), mkey(), SK('risks'), 'schedule', 'mapbg', 'featured', SK('stars'), dkey()];
+  const keys = ['settings', wkey(), mkey(), SK('risks'), 'schedule', 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
   const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', keys);
   let ch = false;
   for(const r of data||[]){ const loc = S.docs[r.key]; if(!loc || (r.client_t||0) > (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
@@ -928,11 +928,17 @@ function viewDash(){
   </div>`;
 }
 // 🛡 Safeday — Excel хүснэгтийг тэр чигээр нь (нэгтгэсэн нүдтэй) харуулна
-const safeDoc = () => peek(SK('safeday'), () => ({}));
+// Safeday 7 хоног бүрт тусдаа (бусадтай адил); хуучин нэг хуудсыг оруулсан 7 хоног руу нь шилжүүлнэ
+const safeKey = (sh, d) => (sh === 'night' ? 'n:' : '') + 'safeday:' + weekKey(d || S.date);
+function migrateSafe(){
+  for(const sh of ['day','night']){ const old = (sh === 'night' ? 'n:' : '') + 'safeday', o = S.docs[old];
+    if(o && o.data && (o.data.list || o.data.rows) && !o.data.moved){ const k = safeKey(sh, o.data.at ? parseYmd(o.data.at) : new Date()); if(!S.docs[k]){ S.docs[k] = { data:{ ...o.data }, t:Date.now() }; saveLocal(k); S.dirty.add(k); } o.data.moved = true; o.t = Date.now(); saveLocal(old); S.dirty.add(old); queuePush(); } }
+}
+const safeDoc = () => { migrateSafe(); return peek(safeKey(S.shift), () => ({})); };
 function safeHTML(big){
   const d = safeDoc();
   if(Array.isArray(d.list)) return safeListHTML(d, big);
-  if(!d.rows || !d.rows.length) return `<div class="empty" style="height:100%"><div><b>Safeday хүснэгт оруулаагүй</b>${S.edit ? 'Excel файлаа “⬆ Excel” товчоор оруулна' : ''}</div></div>`;
+  if(!d.rows || !d.rows.length) return `<div class="empty" style="height:100%"><div><b>${weekKey(S.date)} — Safeday оруулаагүй</b>${S.edit ? 'Excel файлаа “⬆ Excel” товчоор оруулна' : ''}</div></div>`;
   const R = d.rows.length, C = Math.max(...d.rows.map(r => r.length)), skip = new Set(), span = {};
   for(const m of d.merges || []){ span[m.s.r+','+m.s.c] = [m.e.r-m.s.r+1, m.e.c-m.s.c+1]; for(let r=m.s.r; r<=m.e.r; r++) for(let c=m.s.c; c<=m.e.c; c++) if(r!==m.s.r || c!==m.s.c) skip.add(r+','+c); }
   let h = `<div class="safewrap${big?' big':''}"><table class="safet">`;
@@ -973,7 +979,7 @@ function safeListHTML(d, big){
     return `<div class="sfr ${r.n>0||r.t>0?'':'z'}"><span class="rk">${r.n>0 ? rank : ''}</span>${avatar(p, big?'lg':'')}<div class="i"><b>${esc(r.name)}</b><small>${esc(role)}</small></div>
       <div class="bar ${cls}" title="Safeday-д оруулсан / 4 Мэдээлэл дэх сэдэв"><i style="width:${pct}%"></i></div><span class="nn ${cls}">${r.n||0}<em>/ ${r.t||0}</em></span></div>`;
   }).join('');
-  return `<div class="sfhead"><span>${S.shift==='night'?'☾ Шөнө':'☀ Өдөр'} · <b>${act}</b> хүн оруулсан</span><span>Оруулсан <b>${tot}</b> / сэдэв <b>${totT}</b></span></div><div class="sfcap"><span>Нэр</span><span>Safeday оруулсан / авсан сэдэв (SI·PTHA·SL)</span></div><div class="sflist ${big?'big':''}">${items}</div>${d.src ? `<div class="safesrc">${esc(d.src)} · ${esc(d.at||'')}</div>` : ''}`;
+  return `<div class="sfhead"><span>${S.shift==='night'?'☾ Шөнө':'☀ Өдөр'} · ${weekKey(S.date)} · <b>${act}</b> хүн оруулсан</span><span>Оруулсан <b>${tot}</b> / сэдэв <b>${totT}</b></span></div><div class="sfcap"><span>Нэр</span><span>Safeday оруулсан / авсан сэдэв (SI·PTHA·SL)</span></div><div class="sflist ${big?'big':''}">${items}</div>${d.src ? `<div class="safesrc">${esc(d.src)} · ${esc(d.at||'')}</div>` : ''}`;
 }
 function fitSafe(){
   document.querySelectorAll('.safewrap').forEach(w => {
@@ -1019,15 +1025,16 @@ function importSafe(){
           if(/шөнө|ns|night|shono/i.test(sh)) night.push(it); else day.push(it);
         }
         const at = ymd(new Date());
-        const dd = getDoc('safeday', () => ({})); Object.keys(dd).forEach(k => delete dd[k]); Object.assign(dd, { list:day, src:f.name, at });
-        const nd = getDoc('n:safeday', () => ({})); Object.keys(nd).forEach(k => delete nd[k]); Object.assign(nd, { list:night, src:f.name, at });
-        commit('safeday', {noRender:true}); commit('n:safeday');
-        toast(`Safeday: ☀ өдөр ${day.length} · ☾ шөнө ${night.length} хүн`);
+        const kd = safeKey('day'), kn = safeKey('night');
+        const dd = getDoc(kd, () => ({})); Object.keys(dd).forEach(k => delete dd[k]); Object.assign(dd, { list:day, src:f.name, at });
+        const nd = getDoc(kn, () => ({})); Object.keys(nd).forEach(k => delete nd[k]); Object.assign(nd, { list:night, src:f.name, at });
+        commit(kd, {noRender:true}); commit(kn);
+        toast(`Safeday ${weekKey(S.date)}: ☀ өдөр ${day.length} · ☾ шөнө ${night.length} хүн`);
         return;
       }
       if(rows.length > 80 || rows[0].length > 30){ toast('Хүснэгт хэт том байна (80 мөр, 30 баганаас ихгүй)', true); return; }
-      const d = getDoc(SK('safeday'), () => ({})); d.rows = rows; d.merges = merges; d.src = f.name; d.at = ymd(new Date());
-      commit(SK('safeday')); toast(`Safeday: ${rows.length} мөр оруулсан`);
+      const d = getDoc(safeKey(S.shift), () => ({})); d.rows = rows; d.merges = merges; d.src = f.name; d.at = ymd(new Date());
+      commit(safeKey(S.shift)); toast(`Safeday: ${rows.length} мөр оруулсан`);
     }catch(err){ console.warn(err); toast(err.message || 'Файл уншиж чадсангүй', true); }
   };
   inp.click();
@@ -1615,7 +1622,7 @@ async function exportReport(per, shSel){
     const stName = v => v === 'ok' ? '✓' : v === 'miss' ? '✗' : '';
     const inR = ds => ds >= from && ds <= to;
     const saveShift = S.shift;
-    const rowsE = [], rowsStar = [], rowsCal = [], rowsRisk = [], rowsPin = [], rowsMeet = [], rowsLead = [];
+    const rowsE = [], rowsStar = [], rowsCal = [], rowsRisk = [], rowsPin = [], rowsMeet = [], rowsLead = [], rowsSafe = [];
     const per1 = {}; // хүн тус бүр
     const P = n => { const k = normName(n); return per1[k] = per1[k] || { name:n, types:{}, total:0, ok:0, miss:0, stars:0, pins:0, shifts:new Set() }; };
     for(const sh of shifts){
@@ -1654,6 +1661,11 @@ async function exportReport(per, shSel){
       for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'day:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const ds = key.slice(-10); if(inR(ds) && doc.data?.risk) rowsRisk.push([ds, SN[sh], 'Өдрийн мэдээлэл', doc.data.risk, '', '', '']); }
       const LV = { crit:'Критик', high:'Өндөр', med:'Дунд', low:'Бага' };
       for(const r of (S.docs[pre(sh)+'risks']?.data?.list || [])) if(!r.date || inR(r.date)) rowsRisk.push([r.date || '', SN[sh], LV[r.level] || r.level, r.text, r.area || '', r.owner || '', r.closed ? 'Хаагдсан' : 'Нээлттэй']);
+      // Safeday (7 хоног бүр)
+      for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'safeday:')) continue; if(sh === 'day' && key.startsWith('n:')) continue;
+        const wk = key.slice(-8); const sd = doc.data || {}; if(!Array.isArray(sd.list)) continue;
+        const m2 = wk.match(/(\d{4})-W(\d{2})/); if(!m2) continue; let inside = false; for(let dd = new Date(R.from); dd <= R.to && !inside; dd = addDays(dd, 7)) if(weekKey(dd) === wk) inside = true; if(!inside && weekKey(R.to) !== wk) continue;
+        sd.list.forEach(r => rowsSafe.push([wk, SN[sh], r.name, r.role || '', r.n || 0])); }
     }
     S.shift = saveShift;
     const sortD = a => a.sort((x,y) => String(x[0]).localeCompare(String(y[0])));
@@ -1690,6 +1702,7 @@ async function exportReport(per, shSel){
     add('Эрсдэл', [['Огноо','Ээлж','Түвшин','Тайлбар','Байршил','Хариуцагч','Төлөв'], ...rowsRisk], [12,8,16,50,16,18,12], true);
     add('Field Map', [['Огноо','Ээлж','Код','Төрөл','Нэр'], ...rowsPin], [12,8,7,28,30], true);
     add('Хурал', [['7 хоног','Ээлж','Хурал хийх хүмүүс','Тэмдэглэл'], ...rowsMeet], [12,8,50,60], true);
+    add('Safeday', [['7 хоног','Ээлж','Нэр','Албан тушаал','Ярилцлага оруулсан'], ...rowsSafe.sort((x,y) => x[0].localeCompare(y[0]) || y[4]-x[4])], [12,8,30,26,12], true);
     add('Чиглүүлэгч', [['7 хоног','Ээлж','Чиглүүлэгч'], ...rowsLead], [12,8,80], true);
     XLSX.writeFile(wb, `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`);
     toast(`Тайлан татлаа: ${rowsE.length} engagement`);
