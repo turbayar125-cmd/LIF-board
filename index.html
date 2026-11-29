@@ -458,7 +458,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <button class="sbtn" id="btnReport">📊 Тайлан (Excel)</button>
   <button class="sbtn light" id="btnBackup">⬇ Backup</button>
   <button class="sbtn light" id="btnRestore">⬆ Restore</button>
-  <button class="sbtn" id="btnLogin"></button>
+  <button class="sbtn hidden" id="btnLogin"></button>
   <input type="file" id="restoreFile" accept="application/json" class="hidden">
 </div>
 <main id="view"></main>
@@ -599,7 +599,7 @@ async function pushDirty(){
   const keys = [...S.dirty]; S.dirty.clear();
   const rows = keys.map(k => ({ key:k, data:S.docs[k].data, client_t:S.docs[k].t, updated_by:S.user?.email || null, updated_at:new Date().toISOString() }));
   const { error } = await sb.from('lif_docs').upsert(rows);
-  if(error){ keys.forEach(k=>S.dirty.add(k)); console.warn(error); setSync('bad', error.code==='42501' ? 'Засах эрхгүй (зөвхөн админ)' : 'Cloud-д хадгалж чадсангүй'); setTimeout(queuePush, 15000); return; }
+  if(error){ keys.forEach(k=>S.dirty.add(k)); console.warn(error); setSync('bad', error.code==='42501' ? 'Cloud эрхгүй — lif_setup.sql-ийг дахин ажиллуулна уу' : 'Cloud-д хадгалж чадсангүй'); setTimeout(queuePush, 15000); return; }
   setSync('ok');
 }
 async function cloudLoad(){
@@ -644,11 +644,10 @@ async function startCloud(){
   const { data } = await sb.auth.getSession();
   S.user = data?.session?.user || null;
   renderLoginBtn();
-  if(!S.user){ S.cloud = false; setSync('local','Нэвтрээгүй — зөвхөн энэ төхөөрөмжид'); return; }
+  // Нэвтрэлтгүйгээр ч cloud-тай ажиллана (lif_docs-д anon эрх — lif_setup.sql)
   setSync('busy','Ачаалж байна…');
   const ok = await cloudLoad();
-  await loadPeople();
-  try{ const r = await sb.rpc('is_admin'); S.isAdmin = !!r.data; }catch(e){}
+  if(S.user){ await loadPeople(); try{ const r = await sb.rpc('is_admin'); S.isAdmin = !!r.data; }catch(e){} }
   if(ok){ S.cloud = true; subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
   render();
 }

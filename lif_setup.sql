@@ -17,10 +17,11 @@ drop policy if exists "lif_read"   on public.lif_docs;
 drop policy if exists "lif_insert" on public.lif_docs;
 drop policy if exists "lif_update" on public.lif_docs;
 drop policy if exists "lif_delete" on public.lif_docs;
--- Нэвтэрсэн хэн ч харна; зөвхөн админ (app_admins) засна — сургалтын системтэй ижил дүрэм
-create policy "lif_read"   on public.lif_docs for select to authenticated using (true);
-create policy "lif_insert" on public.lif_docs for insert to authenticated with check (public.is_admin());
-create policy "lif_update" on public.lif_docs for update to authenticated using (public.is_admin()) with check (public.is_admin());
+-- Нэвтрэлтгүй ажиллана: MAXHUB / утас / компьютер бүгд харж, засна (засахыг самбарын PIN хамгаална)
+drop policy if exists "lif_anon_rw" on public.lif_docs;
+create policy "lif_read"   on public.lif_docs for select to anon, authenticated using (true);
+create policy "lif_insert" on public.lif_docs for insert to anon, authenticated with check (true);
+create policy "lif_update" on public.lif_docs for update to anon, authenticated using (true) with check (true);
 create policy "lif_delete" on public.lif_docs for delete to authenticated using (public.is_admin());
 
 -- Олон төхөөрөмж (MAXHUB, утас, компьютер) шууд шинэчлэгдэх
