@@ -210,8 +210,9 @@ body.night .leaders{background:linear-gradient(100deg,#0b2340 0 9.5rem,var(--car
 .pinpad{display:grid;grid-template-columns:repeat(3,5.2rem);gap:.7rem;justify-content:center}
 .pinpad button{height:4.4rem;border-radius:1rem;background:#f4f0e3;font-size:1.7rem;font-weight:800}
 .pinpad button:active{background:var(--y)}
-body.display .tabs, body.display #btnEdit, body.display .sub .sync, body.display .sub .sbtn:not(#todayB), body.display .datenav input{display:none!important}
-body.display .sub{padding:.35rem 1rem}
+/* Бүтэн дэлгэц: цэс, засах товч хэвээр — зөвхөн Backup/Restore/Тайлан нуугдана */
+body.display #btnBackup, body.display #btnRestore, body.display #btnReport{display:none!important}
+body.display .sub{padding:.35rem 1rem} body.display .brand small{display:none}
 body:not(.view) .ed{} body.view .ed{display:none}
 .arch{border:1px solid var(--line);border-radius:.7rem;margin-bottom:.7rem;overflow:hidden}
 .arch-h{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;background:#fbf8ef;border-bottom:1px solid var(--line)}
@@ -223,7 +224,7 @@ body:not(.view) .ed{} body.view .ed{display:none}
 .shift button{padding:.45rem .8rem;border-radius:.45rem;font-weight:800;font-size:.95rem;color:#d6d2c4;white-space:nowrap}
 .shift button.on{background:var(--y);color:var(--ink)}
 .shtag{display:inline-block;font-size:.85rem;font-weight:800;background:var(--ink);color:var(--y);border-radius:.4rem;padding:.15rem .5rem;margin-right:.5rem;vertical-align:.15rem}
-body.display .shift{display:none}
+
 /* шөнийн ээлж — цэнхэр */
 body.night{--y:#5bb8e6;--y2:#a9dcf5;--y3:#e3f3fc;--bg:#e8f1f8;--line:#cfe2ef;--line2:#b3cfe3;--ink:#0b2340;--ink2:#1c3a5c;--mut:#5b7186}
 body.night .top{background:#0b2340}
@@ -448,7 +449,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <div class="shift" id="shiftSw"><button data-shift="day" title="Өдрийн ээлж">☀ Өдөр</button><button data-shift="night" title="Шөнийн ээлж">☾ Шөнө</button></div>
   <nav class="tabs" id="tabs"></nav>
   <button class="tbtn" id="btnEdit" title="Засах / харах горим"></button>
-  <button class="tbtn" id="btnFull" title="Бүтэн дэлгэц (MAXHUB)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullT">Display</span></button>
+  <button class="tbtn" id="btnFull" title="Бүтэн дэлгэц (MAXHUB)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullT">Бүтэн</span></button>
 </header>
 <div class="sub">
   <div class="datenav">
@@ -1866,9 +1867,9 @@ function pinModal(pin){
 }
 function setDisplay(on){
   S.display = on; document.body.classList.toggle('display', on);
-  $('#fullT').textContent = on ? 'Гарах' : 'Display';
+  $('#fullT').textContent = on ? 'Гарах' : 'Бүтэн';
   const de = document.documentElement;
-  if(on){ S.edit = false; S.gridDraw = false; localStorage.setItem('lif:edit','0'); S.tab = 'dash'; try{ (de.requestFullscreen||de.webkitRequestFullscreen)?.call(de)?.catch?.(()=>{}); }catch(e){} }
+  if(on){ try{ (de.requestFullscreen||de.webkitRequestFullscreen)?.call(de)?.catch?.(()=>{}); }catch(e){} }
   else if(document.fullscreenElement){ document.exitFullscreen?.().catch?.(()=>{}); }
   render();
 }
