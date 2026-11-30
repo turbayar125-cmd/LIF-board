@@ -397,6 +397,12 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .act .du{font-size:.7rem;font-weight:800;color:var(--mut);flex:none}
 .act.late{border-color:#fecaca;background:#fff5f5} .act.late .du{color:var(--bad)}
 .acts.big .act{font-size:1.15rem;padding:.6rem .8rem} .acts.big .act .tx{white-space:normal}
+.crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.5rem}
+.cri{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.5rem;border:2px solid var(--line);border-radius:.7rem;background:#fff;text-align:center;font-size:.8rem;font-weight:700;line-height:1.15}
+.cri img{width:4.2rem;height:3.7rem;object-fit:contain}
+.cri.on{border-color:var(--ink);background:var(--y3)}
+.slotb .cric{height:1.9rem;width:auto;flex:none}
+.big-grid .slotb .cric{height:2.6rem}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -870,7 +876,7 @@ function gridHTML(){
   const cellHTML = (t, day, r, e, td, span) => {
     const ref = `${esc(t.code)}|${day}|${r}`; if(e && e.name) slotSt(e);
     const pp = e && e.name ? personByName(e.name) : null;
-    return `<td class="nm${td}" ${span?`colspan="${span}"`:''}><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt" title="Тэмдэглэлтэй">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button></td>`
+    return `<td class="nm${td}" ${span?`colspan="${span}"`:''}><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt" title="Тэмдэглэлтэй">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button></td>`
       + `<td class="ck${td}"><button class="ckb ${e?.a||''}" data-ck="${ref}|a" aria-label="1-р тэмдэглэгээ">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b" aria-label="2-р тэмдэглэгээ">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></td>`;
   };
   for(let ti=0; ti<TT.length; ti++){
@@ -880,7 +886,7 @@ function gridHTML(){
       const grp = [t]; if(TT[ti+1]?.freq === 'week'){ grp.push(TT[ti+1]); ti++; }
       h += `<tr class="band"><td colspan="14" class="wkband"><div class="wkgrid">${grp.map(g => `<div style="border-top:2px solid ${esc(g.color)}">${esc(g.name)} <small class="wk1">7 хоногт 1</small></div>`).join('')}</div></td></tr>`;
       h += `<tr class="slot"><td colspan="14" class="wkrow"><div class="wkgrid">${grp.map(g => { const e = (((w.grid[g.code]||{}).w)||[])[0], ref = `${esc(g.code)}|w|0`; if(e && e.name) slotSt(e); const pp = e && e.name ? personByName(e.name) : null;
-        return `<div class="wkc"><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button><div class="ckw"><button class="ckb ${e?.a||''}" data-ck="${ref}|a">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></div></div>`; }).join('')}</div></td></tr>`;
+        return `<div class="wkc"><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button><div class="ckw"><button class="ckb ${e?.a||''}" data-ck="${ref}|a">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></div></div>`; }).join('')}</div></td></tr>`;
       continue;
     }
     const n = rowsFor(w, t);
@@ -1444,16 +1450,28 @@ function pickPerson({title, onPick, withStatus, multi, suggest, suggestTitle}){
   $('#pkBody').addEventListener('click', e => { const b = e.target.closest('[data-pp]'); if(b) choose(b.dataset.pp); });
 }
 
+// Critical Risk дүрс тэмдэг
+const CRISKS = [['confined','Confined Space'],['electric','Contact with Electricity'],['drowning','Drowning'],['entangle','Entanglement and Crushing'],['dust','Exposure to Dust and Fume'],['thermal','Exposure to Thermal Extremes'],['fall','Fall From Heights'],['falling','Falling Objects'],['hazsub','Hazardous Substances'],['lifting','Lifting Operations'],['tyre','Tyre and Wheel'],['slope','Slope Failure'],['energy','Uncontrolled Release of Energy'],['ugfire','Underground Fire'],['ugatmos','Underground Hazardous Atmosphere'],['explosive','Unplanned Initiation of Explosives'],['rollover','Vehicle Collision / Rollover'],['impact','Vehicle Impact on Person']];
+const crName = id => (CRISKS.find(x => x[0] === id) || [])[1] || '';
+function crGrid(sel){ return `<div class="crgrid">${CRISKS.map(([id, nm]) => `<button type="button" class="cri ${sel===id?'on':''}" data-cri="${id}"><img src="cr/${id}.png" alt=""><span>${esc(nm)}</span></button>`).join('')}</div>`; }
+function riskPick(e, after){
+  openModal(`<div class="mh"><h2>⚠ Critical Risk сонгох — ${esc(e.name)}</h2><button class="x" data-close="1">×</button></div><div class="mb">${crGrid(e.risk)}</div>
+    <div class="mf">${e.risk?'<button class="btn danger" id="crNone">Арилгах</button>':''}<span style="flex:1"></span><button class="btn" data-close="1">Алгасах</button></div>`);
+  $('.crgrid').onclick = ev => { const b = ev.target.closest('[data-cri]'); if(!b) return; e.risk = b.dataset.cri; closeModal(); commit(wkey()); after && after(); };
+  const n = $('#crNone'); if(n) n.onclick = () => { delete e.risk; closeModal(); commit(wkey()); };
+}
 function slotMenu(code, day, r){
   const w = curWeek(), arr = (w.grid[code]||{})[day]||[], e = arr[r]; if(!e || !e.name) return;
   const t = typesFor().find(x=>x.code===code);
   openModal(`<div class="mh"><h2>${esc(e.name)}</h2><button class="x" data-close="1">×</button></div>
     <div class="mb"><p class="note">${esc(t?.name||code)} · ${dayLabel(day)}</p>
+    ${code === 'CRM' ? `<div class="fld"><label>Critical Risk</label><button class="btn" id="smRisk" style="justify-content:flex-start">${e.risk ? `<img src="cr/${e.risk}.png" alt="" style="height:2rem">${esc(crName(e.risk))}` : '⚠ Сонгох'}</button></div>` : ''}
     <div class="fld"><label>Тэмдэглэл</label><input class="inp" id="smNote" value="${esc(e.note||'')}" placeholder="Сонголттой"></div></div>
     <div class="mf"><button class="btn danger" id="smDel">Нүдийг цэвэрлэх</button><button class="btn" id="smChg">Хүн солих</button><span style="flex:1"></span><button class="btn pri" id="smOk">Хадгалах</button></div>`, 'sm');
   $('#smDel').onclick = () => { arr[r] = null; closeModal(); commit(wkey()); };
   $('#smOk').onclick = () => { e.note = $('#smNote').value.trim(); closeModal(); commit(wkey()); };
   $('#smChg').onclick = () => { closeModal(); pickSlot(code, day, r); };
+  const rk = $('#smRisk'); if(rk) rk.onclick = () => { e.note = $('#smNote').value.trim(); closeModal(); riskPick(e); };
 
 }
 function placePin(x, y){
@@ -1477,8 +1495,9 @@ function pickSlot(code, day, r){
   pickPerson({ title:`${t?.name||code} — ${dayLabel(day)}`, onPick:name => {
     const w = curWeek(); w.grid[code] = w.grid[code]||{}; const arr = w.grid[code][day] = w.grid[code][day]||[];
     while(arr.length < r) arr.push(null);
-    const old = arr[r]; arr[r] = { id: old?.id || uid(), name, a: old?.a || '', b: old?.b || '', note: old?.note || '' };
-    commit(wkey(), {noRender:true}); S.needRender = true; } });
+    const old = arr[r]; arr[r] = { id: old?.id || uid(), name, a: old?.a || '', b: old?.b || '', note: old?.note || '', ...(old?.risk ? { risk:old.risk } : {}) };
+    commit(wkey(), {noRender:true}); S.needRender = true;
+    if(code === 'CRM' && !arr[r].risk) setTimeout(() => riskPick(arr[r]), 0); } });
 }
 
 /* ================= image upload ================= */
@@ -1772,7 +1791,7 @@ async function exportReport(per, shSel){
           const dd = di === 'w' ? days[0] : days[+di]; if(!dd) continue; const ds = ymd(dd);
           if(!inR(ds) && !(di === 'w' && days.some(x => inR(ymd(x))))) continue;
           (arr || []).forEach(e => { if(!e || !e.name) return; slotSt(e);
-            rowsE.push([di === 'w' ? `${ymd(days[0])} – ${ymd(days[6])}` : ds, di === 'w' ? '7 хоногт 1' : DOWL[dd.getDay()], SN[sh], code, tn(code), e.name, stName(e.a), stName(e.b), e.note || '']);
+            rowsE.push([di === 'w' ? `${ymd(days[0])} – ${ymd(days[6])}` : ds, di === 'w' ? '7 хоногт 1' : DOWL[dd.getDay()], SN[sh], code, tn(code), e.name, stName(e.a), stName(e.b), crName(e.risk), e.note || '']);
             const pp = P(e.name); pp.types[code] = (pp.types[code]||0) + 1; pp.total++; if(e.a === 'ok' || e.b === 'ok') pp.ok++; if(e.a === 'miss' || e.b === 'miss') pp.miss++; pp.shifts.add(SN[sh]); });
         }
         if(days.some(x => inR(ymd(x)))){
@@ -1830,7 +1849,7 @@ async function exportReport(per, shSel){
     const wb = XLSX.utils.book_new();
     const add = (name, aoa, widths, filter) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if(widths) ws['!cols'] = widths.map(w => ({ wch:w })); if(filter && aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:aoa.length-1, c:aoa[0].length-1} }) }; XLSX.utils.book_append_sheet(wb, ws, name); };
     add('Хураангуй', sum, [42, 28, 14, 8]);
-    add('Engagement', [['Огноо','Гараг','Ээлж','Код','Төрөл','Нэр','1-р тэмдэг','2-р тэмдэг','Тэмдэглэл'], ...rowsE], [22,10,8,7,28,28,10,10,30], true);
+    add('Engagement', [['Огноо','Гараг','Ээлж','Код','Төрөл','Нэр','1-р тэмдэг','2-р тэмдэг','Critical Risk','Тэмдэглэл'], ...rowsE], [22,10,8,7,28,28,10,10,30,30], true);
     add('Хүн тус бүр', [['#','Нэр','Албан тушаал','Алба','Ээлж', ...allCodes, 'Нийт','✓','✗','Од','Pin'], ...pRows], [5,28,24,10,12, ...allCodes.map(() => 7), 8,6,6,6,6], true);
     add('Онцлох од', [['Огноо','Гараг','Ээлж','Нэр'], ...rowsStar], [12,10,8,30], true);
     add('Чухалчлах-Чанар', [['Огноо','Ээлж','1 Чухалчлах','2 Чанар'], ...rowsCal], [12,8,14,14], true);
