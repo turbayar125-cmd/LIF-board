@@ -253,7 +253,7 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .ckw{width:2.3rem;flex:none;border-left:1px solid var(--line2);display:flex;flex-direction:column}
 .big-grid .ckw{width:3rem} .dash .ckw{width:1.9rem}
 .eg2 tr.band small.wk1{font-size:.7rem;font-weight:700;color:var(--mut);margin-left:.3rem}
-.dash2{display:grid;gap:.6rem;height:100%;grid-template-columns:minmax(16rem,17%) minmax(0,1fr) minmax(22rem,27%);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"k k k" "cal top map" "feat grid map"}
+.dash2{display:grid;gap:.6rem;height:100%;grid-template-columns:minmax(16rem,17%) minmax(0,1fr) minmax(24rem,33%);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"k k k" "cal top map" "feat grid map"}
 .dash2>.kpis{grid-area:k} .d-cal{grid-area:cal} .d-top{grid-area:top;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;min-height:0}
 .d-feat{grid-area:feat;min-height:0;display:flex} .d-grid{grid-area:grid;min-height:0;display:flex} .d-feat>.panel,.d-grid>.panel{flex:1}
 .d-map{grid-area:map;display:flex;flex-direction:column;gap:.6rem;min-height:0}
@@ -317,6 +317,8 @@ body.night .sfr .bar{background:#dbe9f3}
 .ropt b{font-size:1.15rem} .ropt small{font-size:.78rem;color:var(--mut)}
 .ropt.on{border-color:var(--ink);background:var(--y3)}
 body.display #btnReport{display:none}
+.sfmore{flex:none;padding:.35rem;border:1px dashed var(--line2);border-radius:.6rem;color:var(--mut);font-weight:700;font-size:.85rem;background:#fcfaf4}
+.d-map .safep .sflist{overflow:hidden}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -359,8 +361,9 @@ textarea.inp{height:auto;padding:.6rem .8rem}
 .mapbox>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;border-radius:.5rem}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
 .mk{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;color:#fff;padding:.15rem .4rem;border-radius:.35rem;box-shadow:0 .1rem .3rem rgba(0,0,0,.3);pointer-events:auto;white-space:nowrap;border:2px solid #fff}
-.pin{position:absolute;width:0;height:0;z-index:2;pointer-events:auto;font-size:1.3rem}
-.mapmini .pin{font-size:.7rem;pointer-events:none}
+.pin{position:absolute;width:0;height:0;z-index:2;pointer-events:auto;font-size:.95rem}
+.mapmini .pin{font-size:.5rem;pointer-events:none}
+.mapmini .pin .pl{font-size:1.15em}
 .pin .ph{position:absolute;left:-1.45em;bottom:.15em;width:2.9em;height:2.9em;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);box-shadow:0 .25em .6em rgba(0,0,0,.45),0 0 0 .18em #fff;display:grid;place-items:center;animation:pinBob 1.6s ease-in-out infinite}
 .pin .pi{transform:rotate(45deg);width:2.25em;height:2.25em;border-radius:50%;overflow:hidden;background:#fff;display:grid;place-items:center}
 .pin .pi img{width:100%;height:100%;object-fit:cover}
@@ -974,7 +977,8 @@ function safeListHTML(d, big){
   if(!rows.length) return `<div class="empty" style="height:100%"><div><b>${S.shift==='night'?'Шөнийн':'Өдрийн'} ээлжийн мэдээлэл алга</b></div></div>`;
   const tot = rows.reduce((t,r) => t + (r.n||0), 0), totT = rows.reduce((t,r) => t + (r.t||0), 0), act = rows.filter(r => r.n > 0).length;
   let rank = 0, prev = null;
-  const items = rows.map((r, i) => {
+  const shown = big ? rows : rows.slice(0, 5);
+  const items = shown.map((r, i) => {
     if(r.n !== prev){ rank = i + 1; prev = r.n; }
     const f = (featDoc().list||[]).find(x => normName(x.name) === normName(r.name));
     const p = personByName(r.name) || { name:r.name }; const role = r.role || f?.role || p.role || '';
@@ -983,7 +987,8 @@ function safeListHTML(d, big){
     return `<div class="sfr ${r.n>0||r.t>0?'':'z'}"><span class="rk">${r.n>0 ? rank : ''}</span>${avatar(p, big?'lg':'')}<div class="i"><b>${esc(r.name)}</b><small>${esc(role)}</small></div>
       <div class="bar ${cls}" title="Safeday-д оруулсан / 4 Мэдээлэл дэх сэдэв"><i style="width:${pct}%"></i></div><span class="nn ${cls}">${r.n||0}<em>/ ${r.t||0}</em></span></div>`;
   }).join('');
-  return `<div class="sfhead"><span>${S.shift==='night'?'☾ Шөнө':'☀ Өдөр'} · ${weekKey(S.date)} · <b>${act}</b> хүн оруулсан</span><span>Оруулсан <b>${tot}</b> / сэдэв <b>${totT}</b></span></div><div class="sfcap"><span>Нэр</span><span>Safeday оруулсан / авсан сэдэв (SI·PTHA·SL)</span></div><div class="sflist ${big?'big':''}">${items}</div>${d.src ? `<div class="safesrc">${esc(d.src)} · ${esc(d.at||'')}</div>` : ''}`;
+  const moreN = rows.length - shown.length;
+  return `<div class="sfhead"><span>${S.shift==='night'?'☾ Шөнө':'☀ Өдөр'} · ${weekKey(S.date)} · <b>${act}</b> хүн оруулсан</span><span>Оруулсан <b>${tot}</b> / сэдэв <b>${totT}</b></span></div><div class="sfcap"><span>Нэр</span><span>Safeday оруулсан / авсан сэдэв (SI·PTHA·SL)</span></div><div class="sflist ${big?'big':''}">${items}${moreN > 0 ? `<button class="sfmore" data-zoom="safe">+ ${moreN} хүн — бүгдийг харах ⛶</button>` : ''}</div>${d.src ? `<div class="safesrc">${esc(d.src)} · ${esc(d.at||'')}</div>` : ''}`;
 }
 function fitSafe(){
   document.querySelectorAll('.safewrap').forEach(w => {
