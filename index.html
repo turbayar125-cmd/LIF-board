@@ -349,7 +349,7 @@ body.night .lchip .lcl{background:#0b2340}
 .ph>*{order:3} .ph>h3{order:0} .ph>.lchip{order:1} .ph>.sp{order:2}
 .dash2>.kpis .kpi{flex:1}
 .kpi.kblank{flex:1;min-height:4.6rem;background:#fff}
-.ticker{position:relative;height:6.4rem;overflow:hidden;background:linear-gradient(#ffffff,#f7f3e8);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);perspective:600px}
+.ticker{position:relative;height:7.8rem;overflow:hidden;background:linear-gradient(#ffffff,#f7f3e8);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);perspective:600px}
 .tkroad{position:absolute;left:0;right:0;bottom:0;height:1.1rem;background:linear-gradient(#e9e3d2,#d9d1bb);border-top:1px solid #cfc6ad}
 .tkroad::after{content:"";position:absolute;left:0;right:0;top:45%;height:2px;background:repeating-linear-gradient(90deg,#fff 0 2.2rem,transparent 2.2rem 4.4rem);animation:tkRoad 1.2s linear infinite}
 @keyframes tkRoad{to{background-position:-4.4rem 0}}
@@ -381,6 +381,9 @@ body.night .lchip .lcl{background:#0b2340}
 @keyframes tkBrl{50%{transform:rotate(-6deg)}}
 body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .ticker::before{background:#0b2340} body.night .tkroad{background:linear-gradient(#dbe7f1,#c9d9e7)}
 @media (prefers-reduced-motion:reduce){.tktext,.tkph,.tkph *{animation-duration:0s!important}}
+.tkv .smk circle{animation:tkSmk 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.tkv .smk circle:nth-child(2){animation-delay:.45s}.tkv .smk circle:nth-child(3){animation-delay:.9s}
+@keyframes tkSmk{0%{opacity:0;transform:translate(0,0) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translate(-60%,-120%) scale(1.6)}}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -1815,33 +1818,45 @@ function tkPerson(tall){
     ${tkHead(1, -49, 7)}
   </svg>`;
 }
+// Хөөгч: зурагтай том толгой, тамхи (утаатай), буу
+function tkBoss(x, y, r){
+  return `<g transform="translate(${x} ${y})">
+    <path d="M${-r*1.3} ${r*1.9} Q${-r*1.2} ${r*.8} 0 ${r*.75} Q${r*1.2} ${r*.8} ${r*1.3} ${r*1.9}Z" fill="#ff6a00"/>
+    <path d="M${-r*.45} ${r*.75} L0 ${r*1.2} L${r*.45} ${r*.75}Z" fill="#1e2a55"/>
+    <g transform="translate(${r*.3} ${r*1.15}) rotate(-18)"><rect x="0" y="-${r*.14}" width="${r*2.6}" height="${r*.28}" rx="${r*.1}" fill="#2b2b2b"/><rect x="-${r*.5}" y="-${r*.22}" width="${r*1.1}" height="${r*.5}" rx="${r*.12}" fill="#5b4636"/><rect x="${r*.35}" y="${r*.12}" width="${r*.22}" height="${r*.45}" fill="#2b2b2b"/></g>
+    <circle r="${r*1.05}" fill="#fff"/>
+    <image href="chaser.png" x="${-r}" y="${-r}" width="${r*2}" height="${r*2}" clip-path="url(#tkFaceClip)"/>
+    <g transform="translate(${r*.25} ${r*.5}) rotate(12)"><rect x="0" y="-${r*.08}" width="${r*.9}" height="${r*.17}" rx="${r*.05}" fill="#f5f5f5"/><rect x="${r*.75}" y="-${r*.08}" width="${r*.18}" height="${r*.17}" fill="#ff5a1f"/></g>
+    <g class="smk" fill="#cbd5e1"><circle cx="${r*1.25}" cy="${r*.3}" r="${r*.18}"/><circle cx="${r*1.4}" cy="${r*.05}" r="${r*.24}"/><circle cx="${r*1.6}" cy="${-r*.25}" r="${r*.3}"/></g>
+  </g>`;
+}
 function tkWheel(x, y, r){ return `<g transform="translate(${x} ${y})"><g class="wh"><circle r="${r}" fill="#1a1a1a"/><circle r="${r*.5}" fill="#9ca3af"/><rect x="${-r*.08}" y="${-r*.9}" width="${r*.16}" height="${r*1.8}" fill="#4b5563"/><rect x="${-r*.9}" y="${-r*.08}" width="${r*1.8}" height="${r*.16}" fill="#4b5563"/></g></g>`; }
 function tkCar(tall, col){
-  return `<svg class="tkv" viewBox="-40 -40 80 42" style="height:${tall?3.7:3.2}rem">
+  return `<svg class="tkv" viewBox="${tall?'-40 -42 80 44':'-40 -40 80 42'}" style="height:${tall?4.3:3.2}rem;overflow:visible">
     <path d="M-36 -8 Q-36 -16 -28 -17 L-16 -18 L-8 -29 Q-5 -32 0 -32 L14 -32 Q19 -32 22 -27 L28 -18 L34 -16 Q38 -15 38 -9 L38 -4 L-36 -4Z" fill="${col}"/>
     <path d="M-5 -28 L0 -30 L12 -30 Q16 -30 18 -26 L22 -19 L-11 -19Z" fill="#bfe3f5" opacity=".9"/>
-    ${tkHead(4, -22, 5.5)}
+    ${tall ? tkBoss(2, -30, 8) : tkHead(4, -22, 5.5)}
     <rect x="-36" y="-12" width="74" height="2" fill="#fff" opacity=".35"/>
     ${tkWheel(-22, -4, 7)}${tkWheel(24, -4, 7)}
   </svg>`;
 }
 function tkTank(tall, col){
-  return `<svg class="tkv" viewBox="-46 -42 92 44" style="height:${tall?3.8:3.3}rem">
+  return `<svg class="tkv" viewBox="${tall?'-46 -54 92 56':'-46 -42 92 44'}" style="height:${tall?4.4:3.3}rem;overflow:visible">
     <rect x="-38" y="-14" width="76" height="13" rx="6.5" fill="#2b2b2b"/>
     ${[-30,-18,-6,6,18,30].map(x => tkWheel(x, -7.5, 4.2)).join('')}
     <path d="M-40 -14 L-34 -22 L34 -22 L42 -14Z" fill="${col}"/>
     <path d="M-18 -22 L-14 -31 L12 -31 L16 -22Z" fill="${col}" stroke="#00000033"/>
     <rect class="brl" x="14" y="-29" width="30" height="3.6" rx="1.5" fill="#3f3f3f"/>
-    ${tkHead(-2, -35, 5)}
+    ${tall ? tkBoss(-2, -44, 8) : tkHead(-2, -35, 5)}
   </svg>`;
 }
 function tkPlane(tall, col){
-  return `<svg class="tkv" viewBox="-46 -34 92 36" style="height:${tall?3.7:3.2}rem">
+  return `<svg class="tkv" viewBox="${tall?'-46 -44 92 46':'-46 -34 92 36'}" style="height:${tall?4.2:3.2}rem;overflow:visible">
     <path d="M-40 -16 L-30 -30 L-24 -30 L-24 -16Z" fill="${col}"/>
     <path d="M-40 -18 Q-40 -10 -30 -10 L28 -10 Q40 -12 42 -17 Q40 -22 28 -23 L-30 -22Z" fill="${col}"/>
     <path d="M-6 -16 L10 -16 L0 0 L-10 0Z" fill="#00000055"/><path d="M-8 -18 L12 -18 L2 -2 L-12 -2Z" fill="${col}" stroke="#00000033"/>
     <path d="M6 -22 Q10 -29 18 -27 L20 -22Z" fill="#bfe3f5"/>
-    ${tkHead(12, -24, 4.5)}
+    ${tall ? tkBoss(10, -34, 8) : tkHead(12, -24, 4.5)}
     <g transform="translate(43 -16.5)"><ellipse class="prop" rx="1.6" ry="9" fill="#555"/></g>
   </svg>`;
 }
@@ -1853,6 +1868,7 @@ function tickerHTML(){
       <linearGradient id="tkVest" x1="0" x2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".55" stop-color="#ff6a00"/><stop offset="1" stop-color="#c94f00"/></linearGradient>
       <linearGradient id="tkVest2" x1="0" x2="1"><stop offset="0" stop-color="#ffa047"/><stop offset="1" stop-color="#ff7a10"/></linearGradient>
       <radialGradient id="tkHat" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d4d4d4"/></radialGradient>
+      <clipPath id="tkFaceClip" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
       <radialGradient id="tkSkin" cx=".35" cy=".35"><stop offset="0" stop-color="#f3c79a"/><stop offset="1" stop-color="#c98d5c"/></radialGradient>
     </defs></svg>
     <div class="tkroad"></div>
