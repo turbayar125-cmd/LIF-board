@@ -27,7 +27,8 @@ input,select,textarea{font:inherit;color:inherit}
 /* top bar */
 .top{display:flex;align-items:center;gap:1rem;background:var(--ink);color:#fff;padding:.5rem 1rem;flex:none}
 .brand{display:flex;align-items:center;gap:.7rem;min-width:0}
-.brand img{height:2.4rem}
+.brand .logo{display:inline-flex;align-items:center;background:#fff;border-radius:.5rem;padding:.35rem .6rem;flex:none}
+.brand .logo img{width:166px;height:35px;display:block}
 .brand b{font-size:1.45rem;letter-spacing:.04em;color:var(--y);white-space:nowrap}
 .brand small{display:block;font-size:.8rem;color:#bdb8a8;letter-spacing:.02em;white-space:nowrap}
 .tabs{display:flex;gap:.2rem;margin-left:.6rem;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -525,7 +526,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
 <body>
 
 <header class="top">
-  <div class="brand"><img src="logo-mark.png" alt=""><div><b id="brandT">LEADERSHIP IN THE FIELD</b><small id="brandS">Engagements board · Premium</small></div></div>
+  <div class="brand"><span class="logo"><img src="logo-premium.png" alt="Premium" width="166" height="35"></span><div><b id="brandT">LEADERSHIP IN THE FIELD</b><small id="brandS">Engagements board · Premium</small></div></div>
   <div class="shift" id="shiftSw"><button data-shift="day" title="Өдрийн ээлж">☀ Өдөр</button><button data-shift="night" title="Шөнийн ээлж">☾ Шөнө</button></div>
   <nav class="tabs" id="tabs"></nav>
   <button class="tbtn" id="btnEdit" title="Засах / харах горим"></button>
