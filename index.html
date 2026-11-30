@@ -877,16 +877,16 @@ function risksHTML(compact){
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
 const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' } };
 const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? curWeek().meeting.img : peek('riskimg', ()=>({})).img;
-function topBtns(k){ return (S.edit ? `<button class="more" data-tupl="${k}" title="Зураг оруулах">📷</button>` : '') + `<button class="more" data-zoom="${k}" title="Томруулах">⛶</button>`; }
+function topBtns(k){ return `<button class="more" data-zoom="${k}" title="Томруулах — зураг оруулах, солих">⛶</button>`; }
 function topBody(k, big){
   if(k === 'safe') return safeHTML(big);
   const img = topImg(k), im = img ? `<img class="imgbox tpimg" data-zk="${k}" src="${img}" alt="">` : '';
-  if(k === 'sched') return im || `<div class="empty"><div><b>Зураг оруулаагүй</b>${S.edit?'📷 дарж хуваарийн зургаа оруулна':''}</div></div>`;
+  if(k === 'sched') return im || `<div class="empty"><div><b>Зураг оруулаагүй</b>${S.edit?'⛶ дарж зураг оруулна':''}</div></div>`;
   if(k === 'meet'){ const m = curWeek().meeting;
     return (m.text ? `<div class="mtext" ${big?'style="max-height:none;font-size:1.3rem"':''}>${esc(m.text)}</div>` : '') + meetingPeopleHTML(true) + (im || (big ? '' : `<div class="inkwrap" id="inkMeetMini" style="flex:1;min-height:3rem"></div>`)); }
   const dt = peek(dkey(), ()=>({})).risk, open = (peek(SK('risks'), ()=>({list:[]})).list||[]).some(r => !r.closed);
   const body = (dt ? `<div class="mtext risk" ${big?'style="max-height:none;font-size:1.3rem"':''}>${esc(dt)}</div>` : '') + (open || big ? (risksHTML(!big) || '') : '');
-  return body + im || `<div class="empty"><div><b>SI хуваарь оруулаагүй</b>${S.edit?'📷 дарж зураг оруулна':''}</div></div>`;
+  return body + im || `<div class="empty"><div><b>SI хуваарь оруулаагүй</b>${S.edit?'⛶ дарж зураг оруулна':''}</div></div>`;
 }
 function openZoom(k){ S.zoom = k; S.zs = 1; renderZoom(); requestAnimationFrame(fitSafe); }
 function renderZoom(){
