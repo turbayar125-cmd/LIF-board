@@ -288,8 +288,8 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 #zoomov .zb:not(.hasimg) .zside{width:auto;flex:1}
 #zoomov .zimg{flex:1;min-width:0;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:.8rem;display:flex;align-items:flex-start;justify-content:center}
 #zoomov .zimg img{display:block;height:auto;max-width:none}
-#zoomov .zimg.fit{overflow:hidden;align-items:stretch}
-#zoomov .zimg.fit img{width:100%;height:100%;object-fit:contain}
+#zoomov .zimg.fit{overflow:hidden;position:relative}
+#zoomov .zimg.fit img{position:absolute;inset:.5rem;width:calc(100% - 1rem);height:calc(100% - 1rem);object-fit:contain}
 .safep .pb{display:flex;flex-direction:column;padding:.4rem;overflow:hidden}
 .safewrap{flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:center}
 .safet{border-collapse:collapse;width:100%;height:100%;font-size:18px;line-height:1.2;background:#fff}
@@ -954,7 +954,10 @@ function renderZoom(){
     ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>` : ''}
     ${S.edit && k !== 'safe' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
     <button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
-    <div class="zb ${img?'hasimg':''}">${k === 'sched' ? '' : `<div class="zside">${topBody(k, true).replace(/<img class="imgbox tpimg"[^>]*>/, '')}</div>`}
+    <div class="zb ${img?'hasimg':''}">${(() => { if(k === 'sched') return ''; const side = topBody(k, true).replace(/<img class="imgbox tpimg"[^>]*>/, '').trim();
+      // зурагтай үед хажуугийн хэсэг хоосон бол харуулахгүй — зураг бүтэн өргөнөөр
+      const empty = img && (!side || /^<div class="empty"/.test(side) || (k === 'meet' && !curWeek().meeting.text && !(curWeek().meeting.people||[]).length));
+      return empty ? '' : `<div class="zside">${side}</div>`; })()}
       ${img ? `<div class="zimg ${S.zs===1?'fit':''}"><img src="${img}" alt="" style="${S.zs===1?'':`width:${S.zs*100}%`}"></div>` : (k === 'sched' ? '<div class="empty"><div><b>Зураг оруулаагүй</b></div></div>' : '')}</div>`;
 }
 function imgDocHTML(key, emptyTitle, emptyText){
