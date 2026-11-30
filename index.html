@@ -496,8 +496,8 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <div class="sync" id="sync"><span class="dot"></span><span>…</span></div>
   <button class="sbtn light ed" id="btnSave">💾 Хадгалах</button>
   <button class="sbtn" id="btnReport">📊 Тайлан (Excel)</button>
-  <button class="sbtn light" id="btnBackup">⬇ Backup</button>
-  <button class="sbtn light" id="btnRestore">⬆ Restore</button>
+  <button class="sbtn light hidden" id="btnBackup">⬇ Backup</button>
+  <button class="sbtn light hidden" id="btnRestore">⬆ Restore</button>
   <button class="sbtn hidden" id="btnLogin"></button>
   <input type="file" id="restoreFile" accept="application/json" class="hidden">
 </div>
@@ -1214,7 +1214,7 @@ function viewSet(){
     </div>
     <div class="set-sec"><h3>Холболт</h3>
       <p class="note">${S.user ? `Нэвтэрсэн: <b>${esc(S.user.email)}</b> ${S.isAdmin?'(админ)':''} · Ажилтан: <b>${S.people.length}</b> (сургалтын системээс)` : 'Нэвтрээгүй. Нэвтэрвэл бүх төхөөрөмж (MAXHUB, утас, компьютер) нэг мэдээлэлтэй болж, ажилтны жагсаалт сургалтын системээс татагдана.'}</p>
-      <div class="bar">${S.user?'<button class="btn" id="reloadCloud">↻ Дахин татах</button><button class="btn" id="logoutB">Гарах</button>':'<button class="btn pri" id="loginB2">Нэвтрэх</button>'}</div>
+      <div class="bar"><button class="btn" onclick="document.getElementById('btnBackup').click()">⬇ Backup (JSON)</button><button class="btn" onclick="document.getElementById('btnRestore').click()">⬆ Restore</button>${S.user?'<button class="btn" id="reloadCloud">↻ Дахин татах</button><button class="btn" id="logoutB">Гарах</button>':'<button class="btn pri" id="loginB2">Нэвтрэх</button>'}</div>
     </div>
   </div>`;
 }
