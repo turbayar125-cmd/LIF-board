@@ -261,7 +261,8 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .d-map .mapdash{flex:1 1 0;min-height:0} .d-map .mapdash .pb{padding:0;overflow:hidden;position:relative} .d-map .mapdash .mapfit{position:relative;height:100%;padding:.3rem;container-type:size}
 /* Dashboard: зураг самбарыг бүтэн дүүргэнэ (сунгаж), хоосон зайгүй; pin нь % байрлалтай тул зөв газартаа үлдэнэ */
 .d-map .mapdash .mapblur{display:none} .d-map .mapdash .mapfit .mapbox{width:100%!important;height:100%!important;aspect-ratio:auto;max-height:none}
-.d-map .safep{flex:0 0 36%;min-height:0}
+.d-map .safep{flex:0 0 33%;min-height:0}
+.d-map .actp{flex:0 0 19%;min-height:0} .actp .pb{padding:.35rem .5rem}
 .d-map .safep .sfr{padding:.12rem .45rem;gap:.4rem} .d-map .safep .sfr .av{width:1.9rem;height:1.9rem;font-size:.7rem} .d-map .safep .sfr b{font-size:.85rem} .d-map .safep .sfr small{font-size:.68rem} .d-map .safep .sfr .nn{font-size:1.05rem} .d-map .safep .sflist{gap:.2rem} .d-map .safep .sfcap,.d-map .safep .safesrc{display:none} .d-map .safep .sfhead{font-size:.78rem;padding-bottom:.2rem} .d-map .safep .sfmore{padding:.15rem;font-size:.75rem}
 .tops{display:flex;flex-direction:column;gap:.35rem}
 .topr{display:flex;align-items:center;gap:.55rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.6rem;background:#fff}
@@ -386,6 +387,15 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 @keyframes tkSmk{0%{opacity:0;transform:translate(0,0) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translate(-60%,-120%) scale(1.6)}}
 .hup{animation:tkHup .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes tkHup{to{transform:translateY(-8%) scaleY(1.05)}}
+.acts{display:flex;flex-direction:column;gap:.25rem;height:100%;overflow:auto}
+.act{display:flex;align-items:center;gap:.4rem;padding:.25rem .4rem;border:1px solid var(--line);border-radius:.45rem;background:#fff;text-align:left;font-size:.82rem;flex:none}
+.act .ck{width:1.1rem;height:1.1rem;border-radius:.3rem;border:2px solid var(--line2);display:grid;place-items:center;font-weight:900;font-size:.75rem;flex:none;color:#fff}
+.act.done .ck{background:var(--ok);border-color:var(--ok)} .act.done .tx{text-decoration:line-through;color:var(--mut)}
+.act .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.act .ow{font-size:.7rem;font-weight:800;background:var(--y3);border-radius:.3rem;padding:0 .3rem;flex:none}
+.act .du{font-size:.7rem;font-weight:800;color:var(--mut);flex:none}
+.act.late{border-color:#fecaca;background:#fff5f5} .act.late .du{color:var(--bad)}
+.acts.big .act{font-size:1.15rem;padding:.6rem .8rem} .acts.big .act .tx{white-space:normal}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -736,7 +746,7 @@ async function startCloud(){
 // fallback poll (realtime унтарсан тохиолдолд)
 setInterval(async () => {
   if(!S.cloud || S.dirty.size || S.drawing) return;
-  const keys = ['settings', wkey(), mkey(), SK('risks'), 'schedule', 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
+  const keys = [actKey(), 'settings', wkey(), mkey(), SK('risks'), 'schedule', 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
   const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', keys);
   let ch = false;
   for(const r of data||[]){ const loc = S.docs[r.key]; if(!loc || (r.client_t||0) > (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
@@ -912,11 +922,12 @@ function risksHTML(compact){
 }
 
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
-const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' } };
+const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' }, act:{ n:'⚡', t:'Action' } };
 const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? curWeek().meeting.img : peek('riskimg', ()=>({})).img;
 function topBtns(k){ return `<button class="more" data-zoom="${k}" title="Томруулах — зураг оруулах, солих">⛶</button>`; }
 function topBody(k, big){
   if(k === 'safe') return safeHTML(big);
+  if(k === 'act') return actHTML(big);
   const img = topImg(k), im = img ? `<img class="imgbox tpimg" data-zk="${k}" src="${img}" alt="">` : '';
   if(k === 'sched') return im || `<div class="empty"><div><b>Зураг оруулаагүй</b>${S.edit?'⛶ дарж зураг оруулна':''}</div></div>`;
   if(k === 'meet'){ const m = curWeek().meeting;
@@ -1006,11 +1017,39 @@ function viewDash(){
     <div class="d-grid">${panel('','Үндсэн хуваарь', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
       ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map'})}
+      ${panel('⚡','Action', actHTML(), {cls:'actp', right:(S.edit ? '<button class="more" data-actadd="1" title="Action нэмэх">+</button>' : '') + '<button class="more" data-zoom="act" title="Томруулах">⛶</button>'})}
       ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
     </div>
   </div>`;
 }
 // 🛡 Safeday — Excel хүснэгтийг тэр чигээр нь (нэгтгэсэн нүдтэй) харуулна
+// ⚡ Action — 7 хоног + ээлж бүрт тусдаа хийх ажлын жагсаалт
+const actKey = () => SK('actions:' + weekKey(S.date));
+const actList = () => peek(actKey(), () => ({ list:[] })).list || [];
+function actHTML(big){
+  const L = actList().slice().sort((a,b) => (a.done - b.done) || String(a.due||'9').localeCompare(String(b.due||'9')));
+  if(!L.length) return `<div class="empty" style="height:100%;min-height:0"><div><b>Action алга</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>`;
+  const today = ymd(new Date());
+  return `<div class="acts ${big?'big':''}">${L.map(a => { const late = !a.done && a.due && a.due < today;
+    return `<button class="act ${a.done?'done':''} ${late?'late':''}" data-act="${a.id}"><span class="ck">${a.done?'✓':''}</span><span class="tx">${esc(a.text)}</span>${a.owner?`<span class="ow">${esc(firstName(a.owner))}</span>`:''}${a.due?`<span class="du">${esc(a.due.slice(5).replace('-','/'))}</span>`:''}</button>`; }).join('')}</div>`;
+}
+function actModal(id){
+  const d = getDoc(actKey(), () => ({ list:[] })); d.list = d.list || [];
+  const a = id ? d.list.find(x => x.id === id) : null;
+  openModal(`<div class="mh"><h2>⚡ ${a ? 'Action засах' : 'Шинэ Action'}</h2><button class="x" data-close="1">×</button></div>
+    <form class="mb" id="actForm"><div class="fld"><label>Хийх ажил</label><textarea class="inp" name="text" rows="3" required>${esc(a?.text||'')}</textarea></div>
+    <div class="row"><div class="fld" style="flex:1"><label>Хариуцагч</label><input class="inp" name="owner" value="${esc(a?.owner||'')}" list="actPeople"></div>
+    <div class="fld"><label>Хугацаа</label><input class="inp" type="date" name="due" value="${esc(a?.due||'')}"></div></div>
+    <datalist id="actPeople">${featuredPeople().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
+    ${a ? `<label class="row" style="gap:.5rem;font-weight:700"><input type="checkbox" name="done" ${a.done?'checked':''} style="width:1.4rem;height:1.4rem"> Хийгдсэн</label>` : ''}</form>
+    <div class="mf">${a ? '<button class="btn danger" id="actDel">Устгах</button>' : ''}<span style="flex:1"></span><button class="btn pri" id="actOk">Хадгалах</button></div>`, 'sm');
+  const save = () => { const f = $('#actForm'); const text = f.text.value.trim(); if(!text){ toast('Хийх ажлаа бичнэ үү', true); return; }
+    if(a){ Object.assign(a, { text, owner:f.owner.value.trim(), due:f.due.value, done: !!f.done?.checked }); }
+    else d.list.push({ id:uid(), text, owner:f.owner.value.trim(), due:f.due.value, done:false, at:ymd(new Date()) });
+    closeModal(); commit(actKey()); };
+  $('#actOk').onclick = save; $('#actForm').onsubmit = e => { e.preventDefault(); save(); };
+  const del = $('#actDel'); if(del) del.onclick = () => { if(!confirm('Устгах уу?')) return; d.list = d.list.filter(x => x.id !== id); closeModal(); commit(actKey()); };
+}
 // Safeday 7 хоног бүрт тусдаа (бусадтай адил); хуучин нэг хуудсыг оруулсан 7 хоног руу нь шилжүүлнэ
 const safeKey = (sh, d) => (sh === 'night' ? 'n:' : '') + 'safeday:' + weekKey(d || S.date);
 function migrateSafe(){
@@ -1714,7 +1753,7 @@ async function exportReport(per, shSel){
     const stName = v => v === 'ok' ? '✓' : v === 'miss' ? '✗' : '';
     const inR = ds => ds >= from && ds <= to;
     const saveShift = S.shift;
-    const rowsE = [], rowsStar = [], rowsCal = [], rowsRisk = [], rowsPin = [], rowsMeet = [], rowsLead = [], rowsSafe = [];
+    const rowsE = [], rowsStar = [], rowsCal = [], rowsRisk = [], rowsPin = [], rowsMeet = [], rowsLead = [], rowsSafe = [], rowsAct = [];
     const per1 = {}; // хүн тус бүр
     const P = n => { const k = normName(n); return per1[k] = per1[k] || { name:n, types:{}, total:0, ok:0, miss:0, stars:0, pins:0, shifts:new Set() }; };
     for(const sh of shifts){
@@ -1753,6 +1792,9 @@ async function exportReport(per, shSel){
       for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'day:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const ds = key.slice(-10); if(inR(ds) && (doc.data?.leaders||[]).length) rowsLead.push([ds, SN[sh], doc.data.leaders.join(', ')]); if(inR(ds) && doc.data?.risk) rowsRisk.push([ds, SN[sh], 'Өдрийн мэдээлэл', doc.data.risk, '', '', '']); }
       const LV = { crit:'Критик', high:'Өндөр', med:'Дунд', low:'Бага' };
       for(const r of (S.docs[pre(sh)+'risks']?.data?.list || [])) if(!r.date || inR(r.date)) rowsRisk.push([r.date || '', SN[sh], LV[r.level] || r.level, r.text, r.area || '', r.owner || '', r.closed ? 'Хаагдсан' : 'Нээлттэй']);
+      for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'actions:')) continue; if(sh === 'day' && key.startsWith('n:')) continue; const wk = key.slice(-8);
+        let inside = false; for(let dd = new Date(R.from); dd <= R.to && !inside; dd = addDays(dd, 1)) if(weekKey(dd) === wk) inside = true; if(!inside) continue;
+        (doc.data?.list || []).forEach(a => rowsAct.push([wk, SN[sh], a.text, a.owner || '', a.due || '', a.done ? 'Хийгдсэн' : 'Нээлттэй'])); }
       // Safeday (7 хоног бүр)
       for(const [key, doc] of Object.entries(S.docs)){ if(!key.startsWith(pre(sh) + 'safeday:')) continue; if(sh === 'day' && key.startsWith('n:')) continue;
         const wk = key.slice(-8); const sd = doc.data || {}; if(!Array.isArray(sd.list)) continue;
@@ -1794,6 +1836,7 @@ async function exportReport(per, shSel){
     add('Эрсдэл', [['Огноо','Ээлж','Түвшин','Тайлбар','Байршил','Хариуцагч','Төлөв'], ...rowsRisk], [12,8,16,50,16,18,12], true);
     add('Field Map', [['Огноо','Ээлж','Код','Төрөл','Нэр'], ...rowsPin], [12,8,7,28,30], true);
     add('Хурал', [['7 хоног','Ээлж','Хурал хийх хүмүүс','Тэмдэглэл'], ...rowsMeet], [12,8,50,60], true);
+    add('Action', [['7 хоног','Ээлж','Хийх ажил','Хариуцагч','Хугацаа','Төлөв'], ...rowsAct], [12,8,60,24,12,12], true);
     add('Safeday', [['7 хоног','Ээлж','Нэр','Албан тушаал','Ярилцлага оруулсан'], ...rowsSafe.sort((x,y) => x[0].localeCompare(y[0]) || y[4]-x[4])], [12,8,30,26,12], true);
     add('Чиглүүлэгч', [['Огноо','Ээлж','Чиглүүлэгч'], ...rowsLead.sort((a,b) => a[0].localeCompare(b[0]))], [12,8,80], true);
     XLSX.writeFile(wb, `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`);
@@ -1922,7 +1965,7 @@ document.addEventListener('click', e => {
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
-  if(!S.edit && (d.safeimp||d.tupl||d.tuplrm||d.wladd||d.wlrm||d.photo||d.gdraw||d.gximp||d.cal||d.slot||d.ck||d.rowadd||d.rowdel||d.star||d.madd||d.mrm||d.rclose||d.rdel)) { toast('“Засах горим” асаана уу'); return; }
+  if(!S.edit && (d.actadd||d.safeimp||d.tupl||d.tuplrm||d.wladd||d.wlrm||d.photo||d.gdraw||d.gximp||d.cal||d.slot||d.ck||d.rowadd||d.rowdel||d.star||d.madd||d.mrm||d.rclose||d.rdel)) { toast('“Засах горим” асаана уу'); return; }
   if(d.cal){ const m = curMonth(), o = m[d.cal] = m[d.cal]||{}; o[d.day] = ({'':'g', g:'r', r:''})[o[d.day]||'']; if(!o[d.day]) delete o[d.day]; commit(mkey()); return; }
   if(d.slot){ const [code, dy, r] = d.slot.split('|'); const day = dy === 'w' ? 'w' : +dy; if(longPressed){ longPressed = false; return; }
     const e2 = ((curWeek().grid[code]||{})[day]||[])[+r];
@@ -1950,6 +1993,8 @@ document.addEventListener('click', e => {
   if(d.gximp){ importWeekExcel(); return; }
   if(d.gxexp){ exportWeekExcel(); return; }
   if(d.safeimp){ importSafe(); return; }
+  if(d.actadd){ actModal(); return; }
+  if(d.act){ if(!S.edit){ toast('“✎ Засах” горимд засна'); return; } actModal(d.act); return; }
   if(d.zoom){ openZoom(d.zoom); return; }
   if(d.zclose){ S.zoom = null; renderZoom(); return; }
   if(d.zs !== undefined){ S.zs = d.zs === '0' ? 1 : Math.max(1, Math.min(4, S.zs + (+d.zs) * 0.5)); renderZoom(); return; }
