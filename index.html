@@ -373,7 +373,7 @@ body.night .lchip .lcl{background:#0b2340}
 .tkv .wh{animation:tkSpin .5s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes tkSpin{to{transform:rotate(360deg)}}
 .tkph.p2 .tkv,.tkph.p3 .tkv{animation:tkBob .3s ease-in-out infinite alternate}
-.tkph.p4{bottom:1.1rem}.tkph.p4 .tkv{animation:tkFly 1.6s ease-in-out infinite alternate}
+.tkph.p4{bottom:.55rem}.tkph.p4 .tkv{animation:tkFly 1.6s ease-in-out infinite alternate}
 @keyframes tkFly{from{transform:translateY(.3rem) rotate(-2deg)}to{transform:translateY(-.5rem) rotate(3deg)}}
 .tkv .prop{animation:tkProp .12s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes tkProp{50%{transform:scaleY(.15)}}
@@ -384,6 +384,8 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .tkv .smk circle{animation:tkSmk 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
 .tkv .smk circle:nth-child(2){animation-delay:.45s}.tkv .smk circle:nth-child(3){animation-delay:.9s}
 @keyframes tkSmk{0%{opacity:0;transform:translate(0,0) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translate(-60%,-120%) scale(1.6)}}
+.hup{animation:tkHup .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes tkHup{to{transform:translateY(-8%) scaleY(1.05)}}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -1807,6 +1809,12 @@ function tkHead(x, y, r){
 }
 function tkPerson(tall){
   const k = tall ? 1.18 : 1;
+  if(!tall) return `<svg class="tkp" viewBox="-20 -66 40 68" style="height:${3.9}rem;overflow:visible">
+    <g class="lg l1"><rect x="-5" y="-22" width="5" height="21" rx="2" fill="#1f2a44"/><rect x="-6" y="-3" width="8" height="4" rx="1.5" fill="#111"/></g>
+    <g class="lg l2"><rect x="0" y="-22" width="5" height="21" rx="2" fill="#2a3656"/><rect x="-1" y="-3" width="8" height="4" rx="1.5" fill="#111"/></g>
+    <rect x="-8" y="-42" width="16" height="22" rx="4" fill="url(#tkVest)"/>
+    ${tkRun(0, -50, 8)}
+  </svg>`;
   return `<svg class="tkp ${tall?'tall':''}" viewBox="-20 -58 40 60" style="height:${3.3*k}rem">
     <g class="lg l1"><rect x="-5" y="-22" width="5" height="21" rx="2" fill="#1f2a44"/><rect x="-6" y="-3" width="8" height="4" rx="1.5" fill="#111"/></g>
     <g class="lg l2"><rect x="0" y="-22" width="5" height="21" rx="2" fill="#2a3656"/><rect x="-1" y="-3" width="8" height="4" rx="1.5" fill="#111"/></g>
@@ -1817,6 +1825,17 @@ function tkPerson(tall){
     <g class="ar a1"><rect x="-7.5" y="-40" width="4.5" height="17" rx="2" fill="url(#tkVest2)"/></g>
     ${tkHead(1, -49, 7)}
   </svg>`;
+}
+// Хөөгдөгч: зурагтай том толгой, хоёр гараа өргөсөн
+function tkRun(x, y, r){
+  return `<g transform="translate(${x} ${y})">
+    <g class="hup"><rect x="${-r*1.25}" y="${-r*1.6}" width="${r*.42}" height="${r*2.3}" rx="${r*.2}" fill="#ff7a10" transform="rotate(-14 ${-r*1.05} ${r*.7})"/><circle cx="${-r*1.38}" cy="${-r*1.65}" r="${r*.3}" fill="#f0b98a"/>
+    <rect x="${r*.83}" y="${-r*1.6}" width="${r*.42}" height="${r*2.3}" rx="${r*.2}" fill="#ff7a10" transform="rotate(14 ${r*1.05} ${r*.7})"/><circle cx="${r*1.38}" cy="${-r*1.65}" r="${r*.3}" fill="#f0b98a"/></g>
+    <path d="M${-r*1.2} ${r*1.9} Q${-r*1.15} ${r*.8} 0 ${r*.75} Q${r*1.15} ${r*.8} ${r*1.2} ${r*1.9}Z" fill="#ff6a00"/>
+    <rect x="${-r*.06}" y="${r*.8}" width="${r*.12}" height="${r*1.1}" fill="#c0c0c0"/>
+    <circle r="${r*1.05}" fill="#fff"/>
+    <image href="runner.png" x="${-r}" y="${-r}" width="${r*2}" height="${r*2}" clip-path="url(#tkFaceClip)"/>
+  </g>`;
 }
 // Хөөгч: зурагтай том толгой, тамхи (утаатай), буу
 function tkBoss(x, y, r){
@@ -1832,31 +1851,31 @@ function tkBoss(x, y, r){
 }
 function tkWheel(x, y, r){ return `<g transform="translate(${x} ${y})"><g class="wh"><circle r="${r}" fill="#1a1a1a"/><circle r="${r*.5}" fill="#9ca3af"/><rect x="${-r*.08}" y="${-r*.9}" width="${r*.16}" height="${r*1.8}" fill="#4b5563"/><rect x="${-r*.9}" y="${-r*.08}" width="${r*1.8}" height="${r*.16}" fill="#4b5563"/></g></g>`; }
 function tkCar(tall, col){
-  return `<svg class="tkv" viewBox="${tall?'-40 -42 80 44':'-40 -40 80 42'}" style="height:${tall?4.3:3.2}rem;overflow:visible">
+  return `<svg class="tkv" viewBox="-40 -42 80 44" style="height:4.3rem;overflow:visible">
     <path d="M-36 -8 Q-36 -16 -28 -17 L-16 -18 L-8 -29 Q-5 -32 0 -32 L14 -32 Q19 -32 22 -27 L28 -18 L34 -16 Q38 -15 38 -9 L38 -4 L-36 -4Z" fill="${col}"/>
     <path d="M-5 -28 L0 -30 L12 -30 Q16 -30 18 -26 L22 -19 L-11 -19Z" fill="#bfe3f5" opacity=".9"/>
-    ${tall ? tkBoss(2, -30, 8) : tkHead(4, -22, 5.5)}
+    ${tall ? tkBoss(2, -30, 8) : tkRun(4, -30, 7.5)}
     <rect x="-36" y="-12" width="74" height="2" fill="#fff" opacity=".35"/>
     ${tkWheel(-22, -4, 7)}${tkWheel(24, -4, 7)}
   </svg>`;
 }
 function tkTank(tall, col){
-  return `<svg class="tkv" viewBox="${tall?'-46 -54 92 56':'-46 -42 92 44'}" style="height:${tall?4.4:3.3}rem;overflow:visible">
+  return `<svg class="tkv" viewBox="-46 -54 92 56" style="height:4.4rem;overflow:visible">
     <rect x="-38" y="-14" width="76" height="13" rx="6.5" fill="#2b2b2b"/>
     ${[-30,-18,-6,6,18,30].map(x => tkWheel(x, -7.5, 4.2)).join('')}
     <path d="M-40 -14 L-34 -22 L34 -22 L42 -14Z" fill="${col}"/>
     <path d="M-18 -22 L-14 -31 L12 -31 L16 -22Z" fill="${col}" stroke="#00000033"/>
     <rect class="brl" x="14" y="-29" width="30" height="3.6" rx="1.5" fill="#3f3f3f"/>
-    ${tall ? tkBoss(-2, -44, 8) : tkHead(-2, -35, 5)}
+    ${tall ? tkBoss(-2, -44, 8) : tkRun(-2, -43, 7.5)}
   </svg>`;
 }
 function tkPlane(tall, col){
-  return `<svg class="tkv" viewBox="${tall?'-46 -44 92 46':'-46 -34 92 36'}" style="height:${tall?4.2:3.2}rem;overflow:visible">
+  return `<svg class="tkv" viewBox="-46 -44 92 46" style="height:4.2rem;overflow:visible">
     <path d="M-40 -16 L-30 -30 L-24 -30 L-24 -16Z" fill="${col}"/>
     <path d="M-40 -18 Q-40 -10 -30 -10 L28 -10 Q40 -12 42 -17 Q40 -22 28 -23 L-30 -22Z" fill="${col}"/>
     <path d="M-6 -16 L10 -16 L0 0 L-10 0Z" fill="#00000055"/><path d="M-8 -18 L12 -18 L2 -2 L-12 -2Z" fill="${col}" stroke="#00000033"/>
     <path d="M6 -22 Q10 -29 18 -27 L20 -22Z" fill="#bfe3f5"/>
-    ${tall ? tkBoss(10, -34, 8) : tkHead(12, -24, 4.5)}
+    ${tall ? tkBoss(10, -34, 8) : tkRun(10, -33, 7.5)}
     <g transform="translate(43 -16.5)"><ellipse class="prop" rx="1.6" ry="9" fill="#555"/></g>
   </svg>`;
 }
