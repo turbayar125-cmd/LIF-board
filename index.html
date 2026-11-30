@@ -335,13 +335,14 @@ body:not(.view) #mapMain .pin{pointer-events:none} /* засах үед pin дэ
 .sfr .dif{font-size:.75rem;font-weight:900;color:var(--bad);background:var(--badbg);border-radius:.4rem;padding:.05rem .3rem;flex:none}
 #zoomov .sfcols{height:calc(100% - 3rem)}
 .d-map .safep .sfr{gap:.3rem;padding:.12rem .3rem} .d-map .safep .sfr .rk{width:1.1rem;font-size:.8rem} .d-map .safep .sfr .nn{min-width:2.3rem;font-size:.95rem} .d-map .safep .sfr .dif{font-size:.62rem;padding:0 .2rem} .d-map .safep .sfr b{font-size:.8rem} .d-map .safep .sfr .av{width:1.7rem;height:1.7rem} .d-map .safep .sfcols{gap:.35rem}
-.lchip{display:inline-flex;align-items:center;gap:.45rem;background:linear-gradient(135deg,var(--y3),#fff);border:2px solid var(--y);border-radius:2rem;padding:.1rem .7rem .1rem 0;margin-right:auto;margin-left:.6rem;position:relative;white-space:nowrap;cursor:default;min-width:0}
+.lchip{display:inline-flex;align-items:center;gap:.55rem;background:linear-gradient(135deg,var(--y3),#fff);border:2px solid var(--y);border-radius:2.4rem;padding:.12rem 1rem .12rem 0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;cursor:default;box-shadow:0 .15rem .5rem rgba(0,0,0,.08);z-index:1}
+.ph:has(.lchip){position:relative;min-height:3.5rem}
 .lchip[data-wladd]{cursor:pointer}
-.lchip .lcl{background:var(--ink);color:var(--y);font-weight:900;font-size:.78rem;border-radius:2rem;padding:.3rem .6rem;line-height:1.1;text-align:center}
-.lchip .lcl small{display:block;font-size:.62rem;color:#cfc9b6;font-weight:700}
+.lchip .lcl{background:var(--ink);color:var(--y);font-weight:900;font-size:.9rem;border-radius:2rem;padding:.38rem .8rem;line-height:1.1;text-align:center}
+.lchip .lcl small{display:block;font-size:.7rem;color:#cfc9b6;font-weight:700}
 .lchip .lav{display:grid;place-items:center;border-radius:50%;padding:.12rem;background:linear-gradient(145deg,#f7e7a1,#c9a03c 50%,#f3d77a)}
-.lchip .lav .av{width:2.1rem;height:2.1rem;border:2px solid #fff}
-.lchip .lnm b{display:block;font-size:.95rem;font-weight:900;line-height:1.1} .lchip .lnm small{display:block;font-size:.7rem;color:var(--mut);line-height:1.1}
+.lchip .lav .av{width:2.6rem;height:2.6rem;border:2px solid #fff}
+.lchip .lnm b{display:block;font-size:1.12rem;font-weight:900;line-height:1.1} .lchip .lnm small{display:block;font-size:.8rem;color:var(--mut);line-height:1.1}
 .lchip.lempty .lnm{color:var(--mut);font-weight:700;font-size:.85rem}
 .lchip .lx{position:absolute;top:-.35rem;right:-.35rem;margin:0}
 body.night .lchip .lcl{background:#0b2340}
@@ -616,7 +617,7 @@ function leaderChip(){
   const lbl = `<span class="lcl">🧭 Чиглүүлэгч <small>${S.date.getMonth()+1}/${S.date.getDate()}</small></span>`;
   if(!n) return `<span class="lchip lempty" ${S.edit?'data-wladd="1" title="Чиглүүлэгч сонгох"':''}>${lbl}<span class="lnm">${S.edit?'+ сонгох':'—'}</span></span>`;
   const pp = personByName(n) || { name:n }, f = (featDoc().list||[]).find(x => normName(x.name) === normName(n));
-  return `<span class="lchip" ${S.edit?'data-wladd="1" title="Дарж солих"':''}>${lbl}<span class="lav">${avatar(pp,'sm')}</span><span class="lnm"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></span>${S.edit?`<button class="lx" data-wlrm="${esc(n)}" aria-label="Хасах">×</button>`:''}</span>`;
+  return `<span class="lchip" ${S.edit?'data-wladd="1" title="Дарж солих"':''}>${lbl}<span class="lav">${avatar(pp,'sm')}</span><span class="lnm"><b>${esc(n)}</b><small>${esc(f?.role || pp.role || '')}</small></span></span>`;
 }
 // Чиглүүлэгч — өдөр бүр тусдаа (сонгосон өдрийн)
 function leadersFor(){ const d = peek(dkey(), () => ({})); return Array.isArray(d.leaders) ? d.leaders.slice() : []; }
@@ -965,7 +966,7 @@ function viewDash(){
       ${panel('5','Эрсдэл', topBody('risk'), {head:'risk', cls:'tp', right:topBtns('risk')})}
     </div>
     <div class="d-feat">${panel('★', `Онцлох ярилцлага${featDoc().list?.length ? ' · '+featDoc().list.length+' хүн' : ''}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}</div>
-    <div class="d-grid">${panel('4','Мэдээлэл', gridBody(), {cls:'full', more:'grid', right: leaderChip() + gridTools() + `<span class="chip-s">1-р: <span style="color:var(--ok)">${st.c1.g}✓</span> <span style="color:var(--bad)">${st.c1.r}✗</span> · 2-р: <span style="color:var(--ok)">${st.c2.g}✓</span> <span style="color:var(--bad)">${st.c2.r}✗</span></span>`})}</div>
+    <div class="d-grid">${panel('4','Мэдээлэл', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
       ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map'})}
       ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
@@ -1118,7 +1119,7 @@ function gridTools(){
 function gridBody(){ return gridHTML() + `<div class="inkover ${S.gridDraw && S.edit ? 'on' : ''}" id="inkGrid"></div>`; }
 function viewGrid(){
   const st = weekStats(curWeek());
-  return `<div class="big-grid full">${panel('4', 'Мэдээлэл — Leadership in the Field engagements', gridBody(), {cls:'full', right: leaderChip() + gridTools() + (S.edit ? `<button class="more" data-gximp="1">⬆ Excel</button>` : '') + `<button class="more" data-gxexp="1">⬇ Excel</button>` +`<span class="chip-s">1-р: ${st.c1.g} ✓ / ${st.c1.r} ✗ · 2-р: ${st.c2.g} ✓ / ${st.c2.r} ✗ · ${st.ok+st.miss+st.plan} хүн</span><span class="note" style="margin-left:.6rem">${S.edit?'Нүдэнд дарж нэр сонгох · жижиг нүд: хоосон → ✓ → ✗':''}</span>`})}</div>`;
+  return `<div class="big-grid full">${panel('4', 'Мэдээлэл — Leadership in the Field engagements', gridBody(), {cls:'full', right: leaderChip() + (S.edit ? `<button class="more" data-gximp="1">⬆ Excel</button>` : '') + `<button class="more" data-gxexp="1">⬇ Excel</button>`})}</div>`;
 }
 function viewMeet(){
   const m = curWeek().meeting;
