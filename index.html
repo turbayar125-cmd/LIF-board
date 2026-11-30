@@ -259,6 +259,8 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .d-map{grid-area:map;display:flex;flex-direction:column;gap:.6rem;min-height:0}
 /* Field Map — баруун баганын ~64%, Safeday — ~36% */
 .d-map .mapdash{flex:1 1 0;min-height:0} .d-map .mapdash .pb{padding:0;overflow:hidden;position:relative} .d-map .mapdash .mapfit{position:relative;height:100%;padding:.3rem;container-type:size}
+/* Dashboard: зураг самбарыг бүтэн дүүргэнэ (сунгаж), хоосон зайгүй; pin нь % байрлалтай тул зөв газартаа үлдэнэ */
+.d-map .mapdash .mapblur{display:none} .d-map .mapdash .mapfit .mapbox{width:100%!important;height:100%!important;aspect-ratio:auto;max-height:none}
 .d-map .safep{flex:0 0 36%;min-height:0}
 .d-map .safep .sfr{padding:.12rem .45rem;gap:.4rem} .d-map .safep .sfr .av{width:1.9rem;height:1.9rem;font-size:.7rem} .d-map .safep .sfr b{font-size:.85rem} .d-map .safep .sfr small{font-size:.68rem} .d-map .safep .sfr .nn{font-size:1.05rem} .d-map .safep .sflist{gap:.2rem} .d-map .safep .sfcap,.d-map .safep .safesrc{display:none} .d-map .safep .sfhead{font-size:.78rem;padding-bottom:.2rem} .d-map .safep .sfmore{padding:.15rem;font-size:.75rem}
 .tops{display:flex;flex-direction:column;gap:.35rem}
