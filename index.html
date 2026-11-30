@@ -759,8 +759,8 @@ function calCount(obj){ let g=0,r=0; for(const v of Object.values(obj||{})){ if(
 
 /* ================= render: chrome ================= */
 const TABS = [
-  ['dash','','Dashboard'], ['prio','1','Чухалчлах'], ['qual','2','Чанар'], ['meet','3','Хурал'],
-  ['grid','4','Мэдээлэл'], ['risk','5','Эрсдэл'], ['people','6','Хүмүүс'], ['sched','7','Хуваарь'], ['map','8','Field Map'], ['set','⚙','Тохиргоо']
+  ['dash','','Dashboard'], ['prio','','Чухалчлах'], ['qual','','Чанар'], ['grid','','Үндсэн хуваарь'], ['sched','','Чухалчлах сэдэв'],
+  ['meet','','Өндөр эрсдэлтэй ажил'], ['risk','','SI Хуваарь'], ['people','','Хүмүүс'], ['map','','Field Map'], ['set','⚙','Тохиргоо']
 ];
 function renderChrome(){
   $('#tabs').innerHTML = TABS.map(([id,n,l]) => `<button data-tab="${id}" class="${S.tab===id?'on':''}">${n?`<span class="n">${n}</span>`:''}${l}</button>`).join('');
@@ -782,7 +782,7 @@ function renderLoginBtn(){
 
 /* ================= panels ================= */
 function panel(num, title, body, {right='', more='', cls='', id='', head=''}={}){
-  return `<section class="panel ${cls}" ${id?`id="${id}"`:''}><div class="ph"><h3 ${head?`data-tab="${head}" style="cursor:pointer"`:''}>${num?`<span class="n">${num}</span>`:''}${esc(title)}</h3><span class="sp"></span>${right}${more?`<button class="more" data-tab="${more}" aria-label="Дэлгэрэнгүй">${S.tab==='dash'?'›':'Дэлгэрэнгүй'}</button>`:''}</div><div class="pb">${body}</div></section>`;
+  return `<section class="panel ${cls}" ${id?`id="${id}"`:''}><div class="ph"><h3 ${head?`data-tab="${head}" style="cursor:pointer"`:''}>${esc(title)}</h3><span class="sp"></span>${right}${more?`<button class="more" data-tab="${more}" aria-label="Дэлгэрэнгүй">${S.tab==='dash'?'›':'Дэлгэрэнгүй'}</button>`:''}</div><div class="pb">${body}</div></section>`;
 }
 function calHTML(kind, big){
   const m = curMonth()[kind] || {};
@@ -870,12 +870,12 @@ function risksHTML(compact){
   const order = {crit:0, high:1, med:2, low:3};
   const list = rs.filter(r => compact ? !r.closed : true).sort((a,b) => (a.closed-b.closed) || (order[a.level]-order[b.level]));
   const LV = {crit:'КРИТИК', high:'ӨНДӨР', med:'ДУНД', low:'БАГА'};
-  if(!list.length) return compact ? `<div class="empty"><div><b>Нээлттэй эрсдэл алга</b>${S.edit?'“5 Эрсдэл” цэснээс нэмнэ':''}</div></div>` : '';
+  if(!list.length) return compact ? `<div class="empty"><div><b>SI хуваарь оруулаагүй</b>${S.edit?'“5 Эрсдэл” цэснээс нэмнэ':''}</div></div>` : '';
   return list.slice(0, compact ? 6 : 999).map(r => `<div class="risk ${r.closed?'closed':''}"><span class="lv ${r.level}">${LV[r.level]}</span><div class="i"><b>${esc(r.text)}</b><small>${esc([r.area, r.owner, r.date].filter(Boolean).join(' · '))}</small></div>${!compact && S.edit ? `<button class="btn" data-rclose="${r.id}">${r.closed?'Сэргээх':'Хаах'}</button><button class="btn danger" data-rdel="${r.id}">Устгах</button>`:''}</div>`).join('');
 }
 
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
-const TOPS = { sched:{ n:'7', t:'Хуваарь' }, meet:{ n:'3', t:'Хурал' }, risk:{ n:'5', t:'Эрсдэл' }, safe:{ n:'🛡', t:'Safeday' } };
+const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' } };
 const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? curWeek().meeting.img : peek('riskimg', ()=>({})).img;
 function topBtns(k){ return (S.edit ? `<button class="more" data-tupl="${k}" title="Зураг оруулах">📷</button>` : '') + `<button class="more" data-zoom="${k}" title="Томруулах">⛶</button>`; }
 function topBody(k, big){
@@ -886,7 +886,7 @@ function topBody(k, big){
     return (m.text ? `<div class="mtext" ${big?'style="max-height:none;font-size:1.3rem"':''}>${esc(m.text)}</div>` : '') + meetingPeopleHTML(true) + (im || (big ? '' : `<div class="inkwrap" id="inkMeetMini" style="flex:1;min-height:3rem"></div>`)); }
   const dt = peek(dkey(), ()=>({})).risk, open = (peek(SK('risks'), ()=>({list:[]})).list||[]).some(r => !r.closed);
   const body = (dt ? `<div class="mtext risk" ${big?'style="max-height:none;font-size:1.3rem"':''}>${esc(dt)}</div>` : '') + (open || big ? (risksHTML(!big) || '') : '');
-  return body + im || `<div class="empty"><div><b>Нээлттэй эрсдэл алга</b>${S.edit?'📷 дарж зураг оруулна':''}</div></div>`;
+  return body + im || `<div class="empty"><div><b>SI хуваарь оруулаагүй</b>${S.edit?'📷 дарж зураг оруулна':''}</div></div>`;
 }
 function openZoom(k){ S.zoom = k; S.zs = 1; renderZoom(); requestAnimationFrame(fitSafe); }
 function renderZoom(){
@@ -894,7 +894,7 @@ function renderZoom(){
   if(!S.zoom){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement('div'); el.id = 'zoomov'; document.body.appendChild(el); }
   const k = S.zoom, T = TOPS[k], img = topImg(k);
-  el.innerHTML = `<div class="zh"><h2><span class="n">${T.n}</span>${T.t}</h2><span class="sp"></span>
+  el.innerHTML = `<div class="zh"><h2>${T.t}</h2><span class="sp"></span>
     ${img ? `<button class="btn" data-zs="-1">−</button><span class="zpct">${Math.round(S.zs*100)}%</span><button class="btn" data-zs="1">+</button><button class="btn" data-zs="0">⟲</button>` : ''}
     ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>` : ''}
     ${S.edit && k !== 'safe' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
@@ -961,12 +961,12 @@ function viewDash(){
   return `<div class="dash dash2">${kpisBlank}
     <div class="d-cal cals">${panel('1','Чухалчлах', calHTML('prio')+`<div class="calfoot">${calBadge('prio')}</div>`, {head:'prio'})}${panel('2','Чанар', calHTML('qual')+`<div class="calfoot">${calBadge('qual')}</div>`, {head:'qual'})}</div>
     <div class="d-top">
-      ${panel('7','Хуваарь', topBody('sched'), {head:'sched', cls:'tp', right:topBtns('sched')})}
-      ${panel('3','Хурал', topBody('meet'), {head:'meet', cls:'tp', right:topBtns('meet')})}
-      ${panel('5','Эрсдэл', topBody('risk'), {head:'risk', cls:'tp', right:topBtns('risk')})}
+      ${panel('','Чухалчлах сэдэв', topBody('sched'), {head:'sched', cls:'tp', right:topBtns('sched')})}
+      ${panel('','Өндөр эрсдэлтэй ажлын төлөвлөгөө', topBody('meet'), {head:'meet', cls:'tp', right:topBtns('meet')})}
+      ${panel('','SI Хуваарь', topBody('risk'), {head:'risk', cls:'tp', right:topBtns('risk')})}
     </div>
     <div class="d-feat">${panel('★', `Онцлох ярилцлага${featDoc().list?.length ? ' · '+featDoc().list.length+' хүн' : ''}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}</div>
-    <div class="d-grid">${panel('4','Мэдээлэл', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
+    <div class="d-grid">${panel('','Үндсэн хуваарь', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
       ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map'})}
       ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
@@ -1119,11 +1119,11 @@ function gridTools(){
 function gridBody(){ return gridHTML() + `<div class="inkover ${S.gridDraw && S.edit ? 'on' : ''}" id="inkGrid"></div>`; }
 function viewGrid(){
   const st = weekStats(curWeek());
-  return `<div class="big-grid full">${panel('4', 'Мэдээлэл — Leadership in the Field engagements', gridBody(), {cls:'full', right: leaderChip() + (S.edit ? `<button class="more" data-gximp="1">⬆ Excel</button>` : '') + `<button class="more" data-gxexp="1">⬇ Excel</button>`})}</div>`;
+  return `<div class="big-grid full">${panel('', 'Үндсэн хуваарь', gridBody(), {cls:'full', right: leaderChip() + (S.edit ? `<button class="more" data-gximp="1">⬆ Excel</button>` : '') + `<button class="more" data-gxexp="1">⬇ Excel</button>`})}</div>`;
 }
 function viewMeet(){
   const m = curWeek().meeting;
-  return `<div class="two" style="grid-template-columns:1fr 2fr">${panel('3','Хурал хийх хүмүүс', meetingPeopleHTML(true) + `<p class="note">Энэ долоо хоногт хурал / ярилцлага хийх хүмүүс. “+” дарж жагсаалтаас нэмнэ.</p>
+  return `<div class="two" style="grid-template-columns:1fr 2fr">${panel('','Өндөр эрсдэлтэй ажлын төлөвлөгөө', meetingPeopleHTML(true) + `<p class="note">Энэ долоо хоногт хурал / ярилцлага хийх хүмүүс. “+” дарж жагсаалтаас нэмнэ.</p>
       <div class="fld"><label>Өндөр эрсдэлтэй ажлын төлөвлөгөө / тэмдэглэл (7 хоног)</label><textarea class="inp" rows="6" data-wtext="meet" ${S.edit?'':'readonly'}>${esc(m.text||'')}</textarea></div>
       <div style="height:14rem">${m.img ? `<img class="imgbox" src="${m.img}" alt="">` : '<div class="empty"><div><b>Зураг оруулаагүй</b></div></div>'}</div>
       ${S.edit?`<div class="bar" style="margin-top:.5rem"><button class="btn" data-wimg="meet">Зураг оруулах</button>${m.img?'<button class="btn danger" data-wimgrm="meet">Устгах</button>':''}</div>`:''}`, {cls:'full'})}
@@ -1151,7 +1151,7 @@ function inkTools(markers){
 const dkey = () => SK('day:' + ymd(S.date));
 function viewRisk(){
   const dd = peek(dkey(), () => ({}));
-  return `<div class="two" style="grid-template-columns:2fr 1fr">${panel('5','Critical / Fatality Risk', `<div class="fld"><label>Өдрийн мэдээлэл — ${S.date.getFullYear()}.${pad(S.date.getMonth()+1)}.${pad(S.date.getDate())} (${DOWL[S.date.getDay()]})</label><textarea class="inp" rows="4" data-dtext="risk" ${S.edit?'':'readonly'} placeholder="Өнөөдрийн критик эрсдэл, анхааруулга…">${esc(dd.risk||'')}</textarea></div><div class="grp">Эрсдэлийн бүртгэл</div>` + (S.edit ? `<form class="bar" id="riskForm">
+  return `<div class="two" style="grid-template-columns:2fr 1fr">${panel('','SI Хуваарь', `<div class="fld"><label>Өдрийн мэдээлэл — ${S.date.getFullYear()}.${pad(S.date.getMonth()+1)}.${pad(S.date.getDate())} (${DOWL[S.date.getDay()]})</label><textarea class="inp" rows="4" data-dtext="risk" ${S.edit?'':'readonly'} placeholder="Өнөөдрийн критик эрсдэл, анхааруулга…">${esc(dd.risk||'')}</textarea></div><div class="grp">Эрсдэлийн бүртгэл</div>` + (S.edit ? `<form class="bar" id="riskForm">
       <input class="inp" name="text" placeholder="Эрсдэлийн тодорхойлолт" required style="flex:2;min-width:16rem">
       <select class="inp" name="level"><option value="crit">Критик</option><option value="high">Өндөр</option><option value="med" selected>Дунд</option><option value="low">Бага</option></select>
       <input class="inp" name="area" placeholder="Байршил / алба" style="flex:1;min-width:9rem">
@@ -1176,7 +1176,7 @@ function viewPeople(){
     ${ps.length ? `<div class="pgrid">${ps.map(p => { const s = st.perName[p.name]; return `<div class="pcard">${S.edit ? `<button class="avbtn" data-photo="${esc(p.name)}" title="Зураг оруулах">${avatar(p,'lg')}<i>📷</i></button>` : avatar(p,'lg')}<div class="i"><b>${esc(p.name)}</b><small>${esc(p.role)}${p.dept?' · '+esc(p.dept):''}</small><div class="tags">${s?[...s.codes].map(c=>`<span class="tag" style="background:${col(c)}">${esc(c)}</span>`).join(''):''}</div></div><span class="cnt ${s?.ok?'':'z'}" title="Энэ долоо хоногт хийсэн engagement">${s?.ok||0}</span>${(si => `<span class="scnt ${si.n?'':'z'}" title="Энэ 7 хоногт авсан од">★ ${si.n}</span><button class="star ${si.today?'on':''}" data-star="${esc(p.name)}">★</button>`)(starInfo(p.name))}</div>`; }).join('')}</div>` : '<div class="empty"><div><b>Хүн олдсонгүй</b></div></div>'}`, {cls:'full'});
 }
 function viewSched(){
-  return panel('7', 'Main Schedule / Хуваарь', `<div style="height:calc(100% - 3.6rem)">${imgDocHTML('schedule','Хуваарийн зураг оруулаагүй','Хуваарийн зураг, PDF-ийн screenshot г.м.')}</div>${S.edit?`<div class="bar" style="margin-top:.6rem"><button class="btn y" data-upimg="schedule">Зураг оруулах / солих</button><button class="btn danger" data-rmimg="schedule">Устгах</button></div>`:''}`, {cls:'full'});
+  return panel('', 'Чухалчлах сэдэв', `<div style="height:calc(100% - 3.6rem)">${imgDocHTML('schedule','Хуваарийн зураг оруулаагүй','Хуваарийн зураг, PDF-ийн screenshot г.м.')}</div>${S.edit?`<div class="bar" style="margin-top:.6rem"><button class="btn y" data-upimg="schedule">Зураг оруулах / солих</button><button class="btn danger" data-rmimg="schedule">Устгах</button></div>`:''}`, {cls:'full'});
 }
 function viewMap(){
   const w = curWeek(), types = typesFor();
