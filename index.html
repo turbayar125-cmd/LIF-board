@@ -347,6 +347,7 @@ body:not(.view) #mapMain .pin{pointer-events:none} /* засах үед pin дэ
 body.night .lchip .lcl{background:#0b2340}
 .ph>*{order:3} .ph>h3{order:0} .ph>.lchip{order:1} .ph>.sp{order:2}
 .dash2>.kpis .kpi{flex:1}
+.kpi.kblank{flex:1;min-height:4.6rem;background:#fff}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -954,7 +955,9 @@ function viewDash(){
     <div class="kpi ${crit?'crit':''}"><div class="v">${crit}</div><div class="l">Критик эрсдэл</div></div>
   </div>`;
   const mbg = peek('mapbg', ()=>({})).img;
-  return `<div class="dash dash2">${kpis}
+  // Дээд үзүүлэлтийн мөр — түр хоосон (дараа нь шинэ агуулга оруулна)
+  const kpisBlank = `<div class="kpis"><div class="kpi kblank"></div></div>`;
+  return `<div class="dash dash2">${kpisBlank}
     <div class="d-cal cals">${panel('1','Чухалчлах', calHTML('prio')+`<div class="calfoot">${calBadge('prio')}</div>`, {head:'prio'})}${panel('2','Чанар', calHTML('qual')+`<div class="calfoot">${calBadge('qual')}</div>`, {head:'qual'})}</div>
     <div class="d-top">
       ${panel('7','Хуваарь', topBody('sched'), {head:'sched', cls:'tp', right:topBtns('sched')})}
