@@ -12,11 +12,13 @@ create table if not exists public.lif_docs (
   updated_at  timestamptz not null default now()
 );
 
--- Эрхийн жагсаалт: admin / maxhub / viewer  (бүртгэлгүй нэвтэрсэн хэрэглэгч = viewer)
+-- Эрхийн жагсаалт: admin / maxhub / viewer  (жагсаалтад байхгүй хүн LIF Board-д орохгүй)
 create table if not exists public.lif_roles (
   email text primary key,
   role  text not null check (role in ('admin','maxhub','viewer'))
 );
+-- lif_only = true: зөвхөн LIF Board-д орно, otpclicenses.mn-ийн мэдээллийг харахгүй
+alter table public.lif_roles add column if not exists lif_only boolean not null default true;
 alter table public.lif_roles enable row level security;
 drop policy if exists "lif_roles_read" on public.lif_roles;
 create policy "lif_roles_read" on public.lif_roles for select to authenticated using (true);
@@ -25,10 +27,27 @@ create or replace function public.lif_role() returns text
 language sql stable security definer set search_path = public as $$
   select case
     when public.is_admin() then 'admin'
-    else coalesce((select role from public.lif_roles where lower(email) = lower(auth.jwt()->>'email')), 'viewer')
+    else coalesce((select role from public.lif_roles where lower(email) = lower(auth.jwt()->>'email')), 'none')
   end;
 $$;
 grant execute on function public.lif_role() to authenticated;
+
+create or replace function public.lif_only() returns boolean
+language sql stable security definer set search_path = public as $$
+  select not public.is_admin() and exists (select 1 from public.lif_roles
+    where lower(email) = lower(auth.jwt()->>'email') and lif_only);
+$$;
+grant execute on function public.lif_only() to authenticated;
+
+-- otpclicenses.mn-ийн хүснэгтүүдийг LIF-only хэрэглэгчээс хаах
+-- (employees, departments нь LIF-д ажилтны нэр, зураг харуулахад хэрэгтэй тул нээлттэй үлдэнэ)
+do $$ declare t text; begin
+  for t in select tablename from pg_tables where schemaname = 'public'
+           and tablename not in ('lif_docs','lif_roles','employees','departments') loop
+    execute format('drop policy if exists "no_lif_only" on public.%I', t);
+    execute format('create policy "no_lif_only" on public.%I as restrictive for all to authenticated using (not public.lif_only()) with check (not public.lif_only())', t);
+  end loop;
+end $$;
 
 alter table public.lif_docs enable row level security;
 drop policy if exists "lif_read"   on public.lif_docs;
@@ -50,9 +69,10 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- ---------------------------------------------------------------------
--- MAXHUB бүртгэл: Authentication → Users → Add user-ээр имэйл/нууц үг үүсгээд
--- доорх мөрийн имэйлийг солиод ажиллуулна:
--- insert into public.lif_roles(email, role) values ('maxhub@premiumconcrete.mn','maxhub')
---   on conflict (email) do update set role = excluded.role;
--- Нэмэлт admin:  ... values ('нэр@premiumconcrete.mn','admin') ...
+-- Хэрэглэгч нэмэх: Authentication → Users → Add user (имэйл, нууц үг, Auto Confirm)
+-- дараа нь эрхийг нь энд бүртгэнэ:
+--   MAXHUB:     insert into public.lif_roles(email, role) values ('maxhub@premiumconcrete.mn','maxhub') on conflict (email) do update set role = excluded.role;
+--   Хэрэглэгч:  insert into public.lif_roles(email, role) values ('lif.view@premiumconcrete.mn','viewer') on conflict (email) do update set role = excluded.role;
+--   LIF admin:  insert into public.lif_roles(email, role) values ('нэр@premiumconcrete.mn','admin') on conflict (email) do update set role = excluded.role;
+-- otpclicenses.mn-д ч ордог хүнийг LIF-д нэмэх бол: ... , lif_only) values ('...','viewer', false) ...
 -- ---------------------------------------------------------------------

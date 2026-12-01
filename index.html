@@ -801,6 +801,7 @@ async function startCloud(){
   // Эрх: admin / maxhub / viewer (lif_role() — lif_setup.sql)
   try{ const r = await sb.rpc('lif_role'); if(r.error) throw r.error; S.role = r.data || 'viewer'; }
   catch(e){ try{ const r2 = await sb.rpc('is_admin'); S.role = r2.data ? 'admin' : 'viewer'; }catch(_){ S.role = 'viewer'; } } // lif_setup.sql ажиллуулаагүй үед
+  if(S.role === 'none'){ await sb.auth.signOut(); S.user = null; S.role = 'viewer'; applyRole(); showGate('Танд LIF Board-д эрх олгогдоогүй байна. Админд хандана уу.'); return; }
   S.isAdmin = S.role === 'admin'; applyRole();
   setSync('busy','Ачаалж байна…');
   const ok = await cloudLoad();
@@ -908,12 +909,12 @@ function roleBlocks(d, el){
   if(S.role === 'viewer') return keys.length > 0 && !keys.every(k => ['pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp'].includes(k)) || blockedId;
   return keys.some(k => !MAXHUB_OK.has(k)) || blockedId;
 }
-function showGate(){
+function showGate(msg){
   let g = $('#gate'); if(!g){ g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   g.innerHTML = `<form class="gbox" id="gateForm"><img src="logo-premium.png" alt="Premium" class="glogo"><h1>Leadership in the Field</h1><p class="note">Нэвтэрч орно уу</p>
     <div class="fld"><label>Имэйл</label><input class="inp" name="email" type="email" required autocomplete="username"></div>
     <div class="fld"><label>Нууц үг</label><input class="inp" name="password" type="password" required autocomplete="current-password"></div>
-    <button class="btn pri" style="width:100%;justify-content:center;height:3.2rem;font-size:1.1rem">Нэвтрэх</button><div class="gerr" id="gateErr"></div></form>`;
+    <button class="btn pri" style="width:100%;justify-content:center;height:3.2rem;font-size:1.1rem">Нэвтрэх</button><div class="gerr" id="gateErr">${esc(msg||'')}</div></form>`;
   $('#gateForm').addEventListener('submit', async ev => {
     ev.preventDefault(); const f = ev.target; $('#gateErr').textContent = '';
     if(!sb){ $('#gateErr').textContent = 'Интернэт холболтоо шалгана уу'; return; }
