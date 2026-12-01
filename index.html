@@ -6,6 +6,8 @@
 <title>LIF Board — Leadership in the Field</title>
 <link rel="icon" href="logo-mark.png">
 <meta name="theme-color" content="#1d1d1b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{
@@ -155,7 +157,7 @@ body.night .leaders{background:linear-gradient(100deg,#0b2340 0 9.5rem,var(--car
 .eg2 td.nm,.eg2 td.ck{border:1px solid var(--line2);padding:0;height:var(--rh,2.9rem);background:#fff}
 .eg2 td.today{background:#fffbea}
 .slotb{width:100%;height:100%;display:flex;align-items:center;gap:.3rem;padding:0 .4rem;text-align:left;font-weight:700;font-size:.92rem;min-height:var(--rh,2.9rem)}
-.slotb .tx{overflow:hidden;white-space:nowrap;flex:1;min-width:0;letter-spacing:-.01em;font-size:1.1rem;text-align:center;line-height:1.35;padding:.1em 0}
+.slotb .tx{overflow:hidden;white-space:nowrap;flex:1;min-width:0;letter-spacing:0;font-size:1.1rem;text-align:center;line-height:1.2;padding:.05em 0;font-family:'Caveat','Segoe Print','Comic Sans MS',cursive;font-weight:700;color:#1e3a8a}
 .slotb .nt{color:var(--mut);font-size:.8rem}
 .slotb.blank .plus{margin:auto;color:#cfc5a8;font-size:1.3rem;font-weight:800}
 .view .slotb.blank .plus{display:none}
@@ -1348,7 +1350,7 @@ function fitGrid(){
 let fitT = null; let fitRO; const refit = () => { clearTimeout(fitT); fitT = setTimeout(fitGrid, 60); };
 window.addEventListener('resize', refit); window.addEventListener('resize', () => requestAnimationFrame(fitSafe));
 fitRO = new ResizeObserver(refit);
-document.fonts?.ready?.then(refit);
+document.fonts?.ready?.then(refit); document.fonts && document.fonts.addEventListener?.('loadingdone', refit);
 
 /* ================= Ink ================= */
 class Ink{
