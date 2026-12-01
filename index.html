@@ -412,6 +412,15 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .slotb:has(.cric){padding-top:.9rem}
 .slotb .nt{position:absolute;right:.15rem;top:.05rem;font-size:.7rem}
 .big-grid .slotb .cric{height:1.5rem}
+#gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#3a3934,#1d1d1b);padding:1rem}
+.gbox{width:min(26rem,100%);background:#fff;border-radius:1.2rem;padding:1.6rem;box-shadow:0 1.5rem 4rem rgba(0,0,0,.5)}
+.gbox .glogo{display:block;width:166px;height:auto;margin:0 auto .6rem;background:#1d1d1b;border-radius:.6rem;padding:.5rem .7rem;box-sizing:content-box}
+.gbox h1{margin:.2rem 0 .1rem;text-align:center;font-size:1.4rem}
+.gbox .note{text-align:center;margin:0 0 1rem}
+.gerr{color:var(--bad);font-weight:700;text-align:center;margin-top:.7rem;min-height:1.2em}
+body.r-viewer #btnEdit,body.r-viewer #btnSave{display:none}
+body.r-maxhub [data-safeimp],body.r-maxhub [data-actadd],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm],body.r-maxhub [data-gximp],body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub .slotb.blank .plus{display:none!important}
+body.r-viewer .slotb.blank .plus{display:none}
 /* people */
 .plist{display:flex;flex-direction:column}
 .prow{display:flex;align-items:center;gap:.5rem;padding:.35rem .2rem;border-bottom:1px solid var(--line)}
@@ -649,7 +658,7 @@ const S = {
   date: new Date(), tab: localStorage.getItem('lif:tab') || 'dash',
   edit: localStorage.getItem('lif:edit') === '1', display: false,
   shift: location.hash === '#night' ? 'night' : location.hash === '#day' ? 'day' : (localStorage.getItem('lif:shift') || ((h => h >= 8 && h < 20 ? 'day' : 'night'))(new Date().getHours())), gridDraw: false,
-  user: null, isAdmin: false, cloud: false,
+  user: null, isAdmin: false, role: 'viewer', cloud: false,
   docs: {},            // key -> {data, t}
   people: [],          // [{id,name,role,dept,photo}]
   sync: 'local', dirty: new Set(), drawing: false, needRender: false,
@@ -783,14 +792,19 @@ function subscribe(){
   }).subscribe();
 }
 async function startCloud(){
-  if(!sb) { setSync('local'); return; }
+  if(!sb) { setSync('bad','Интернэт холболт алга'); showGate(); return; }
   const { data } = await sb.auth.getSession();
   S.user = data?.session?.user || null;
   renderLoginBtn();
-  // Нэвтрэлтгүйгээр ч cloud-тай ажиллана (lif_docs-д anon эрх — lif_setup.sql)
+  if(!S.user){ S.cloud = false; S.role = 'viewer'; applyRole(); showGate(); return; }
+  hideGate();
+  // Эрх: admin / maxhub / viewer (lif_role() — lif_setup.sql)
+  try{ const r = await sb.rpc('lif_role'); if(r.error) throw r.error; S.role = r.data || 'viewer'; }
+  catch(e){ try{ const r2 = await sb.rpc('is_admin'); S.role = r2.data ? 'admin' : 'viewer'; }catch(_){ S.role = 'viewer'; } } // lif_setup.sql ажиллуулаагүй үед
+  S.isAdmin = S.role === 'admin'; applyRole();
   setSync('busy','Ачаалж байна…');
   const ok = await cloudLoad();
-  if(S.user){ await loadPeople(); try{ const r = await sb.rpc('is_admin'); S.isAdmin = !!r.data; }catch(e){} }
+  await loadPeople();
   if(ok){ S.cloud = true; subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
   render();
 }
@@ -875,8 +889,40 @@ function renderChrome(){
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.shift === 'night' ? '#0b2340' : '#1d1d1b');
 }
 function renderLoginBtn(){
-  $('#btnLogin').textContent = S.user ? '⎋ ' + (S.user.email||'').split('@')[0] : '🔑 Нэвтрэх';
+  const RL = { admin:'👑 Admin', maxhub:'🖥 MAXHUB', viewer:'👁 Хэрэглэгч' };
+  $('#btnLogin').textContent = S.user ? RL[S.role] || RL.viewer : '🔑 Нэвтрэх';
+  $('#btnLogin').title = S.user?.email || '';
 }
+// Эрхийн түвшин: admin — бүгд; maxhub — зөвхөн тэмдэглэгээ; viewer — зөвхөн харах
+function applyRole(){
+  document.body.classList.remove('r-admin','r-maxhub','r-viewer'); document.body.classList.add('r-' + S.role);
+  if(S.role === 'viewer'){ S.edit = false; localStorage.setItem('lif:edit','0'); }
+  else if(localStorage.getItem('lif:edit') !== '0') S.edit = true;
+  $('#btnLogin').classList.toggle('hidden', !S.user); renderLoginBtn();
+}
+const MAXHUB_OK = new Set(['ck','cal','star','unstar','marker','pinfo','zoom','zclose','zs','pmode','sarch','sweek','close','tab','shift','pk','pp','cri']);
+function roleBlocks(d, el){
+  if(S.role === 'admin') return false;
+  const keys = Object.keys(d).filter(k => !['tab','shift','close'].includes(k));
+  const blockedId = ['tAdd','reloadCloud','logoutB'].includes(el.id) ? false : ['tAdd'].includes(el.id);
+  if(S.role === 'viewer') return keys.length > 0 && !keys.every(k => ['pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp'].includes(k)) || blockedId;
+  return keys.some(k => !MAXHUB_OK.has(k)) || blockedId;
+}
+function showGate(){
+  let g = $('#gate'); if(!g){ g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
+  g.innerHTML = `<form class="gbox" id="gateForm"><img src="logo-premium.png" alt="Premium" class="glogo"><h1>Leadership in the Field</h1><p class="note">Нэвтэрч орно уу</p>
+    <div class="fld"><label>Имэйл</label><input class="inp" name="email" type="email" required autocomplete="username"></div>
+    <div class="fld"><label>Нууц үг</label><input class="inp" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn pri" style="width:100%;justify-content:center;height:3.2rem;font-size:1.1rem">Нэвтрэх</button><div class="gerr" id="gateErr"></div></form>`;
+  $('#gateForm').addEventListener('submit', async ev => {
+    ev.preventDefault(); const f = ev.target; $('#gateErr').textContent = '';
+    if(!sb){ $('#gateErr').textContent = 'Интернэт холболтоо шалгана уу'; return; }
+    const { error } = await sb.auth.signInWithPassword({ email:f.email.value.trim(), password:f.password.value });
+    if(error){ $('#gateErr').textContent = 'Имэйл эсвэл нууц үг буруу байна'; return; }
+    await startCloud();
+  });
+}
+function hideGate(){ $('#gate')?.remove(); }
 
 /* ================= panels ================= */
 function panel(num, title, body, {right='', more='', cls='', id='', head=''}={}){
@@ -1330,10 +1376,6 @@ function viewSet(){
       <div class="fld"><label>Долоо хоног эхлэх өдөр</label><select class="inp" id="setWs">${[6,0,1].map(d=>`<option value="${d}" ${s.weekStart==d?'selected':''}>${DOWL[d]}</option>`).join('')}</select></div></div>
     </div>
     <div class="set-sec"><h3>Урсдаг зар</h3><div class="fld"><label>Dashboard-ын дээд мөрөнд урсах бичиг</label><textarea class="inp" id="setTicker" rows="3">${esc(s.ticker || DEF_TICKER)}</textarea></div></div>
-    <div class="set-sec"><h3>Засах горимын PIN</h3>
-      <div class="row"><div class="fld"><label>PIN (4–8 оронтой тоо, хоосон бол PIN шаардахгүй)</label><input class="inp" id="setPin" inputmode="numeric" maxlength="8" value="${esc(s.pin ?? '1234')}" style="width:12rem"></div></div>
-      <p class="note">MAXHUB дээр “Харах горим”-оос “Засах горим” руу шилжихэд PIN асууна. Анхдагч PIN: 1234.</p>
-    </div>
     <div class="set-sec"><h3>Engagement төрлүүд</h3>
       <div class="typerow note" style="margin-bottom:.2rem"><span>Код</span><span>Нэр</span><span>Өнгө</span><span>Давтамж</span><span>Мөр</span><span></span></div>
       <p class="note"><b>${S.shift === 'night' ? '☾ Шөнийн' : '☀ Өдрийн'} ээлжийн</b> төрлүүд — нөгөө ээлжийнхийг өөрчлөхдөө дээд талаас ээлжээ солино.</p>
@@ -1426,7 +1468,7 @@ class Ink{
   }
   draw(){ this.ctx.clearRect(0,0,this.w,this.h); (this.get()||[]).forEach(s => this.stroke(s)); if(this.cur) this.stroke(this.cur); }
   onDown(e){
-    if(!S.edit) return;
+    if(!S.edit || S.role === 'viewer') return;
     if(e.target.closest('.mk,.pin')) return;
     const p = this.pt(e);
     if(this.kind === 'map'){ placePin(p[0], p[1]); return; }
@@ -1540,7 +1582,7 @@ function pinInfo(id){
   const t = typesFor().find(x => x.code === m.c), pp = personByName(m.name||'') || { name:m.name||m.c };
   openModal(`<div class="mh"><h2>📍 ${esc(m.name || t?.name || m.c)}</h2><button class="x" data-close="1">×</button></div>
     <div class="mb" style="display:flex;gap:1rem;align-items:center">${avatar(pp,'lg')}<div><b style="font-size:1.15rem">${esc(m.name||'—')}</b><div class="note">${esc(pp.role||'')}</div><div style="margin-top:.4rem"><span class="tag" style="background:${esc(t?.color||'#333')}">${esc(m.c)}</span> ${esc(t?.name||'')} · ${esc(m.date||'')}</div></div></div>
-    <div class="mf">${S.edit?'<button class="btn danger" id="pinDel">Pin устгах</button>':''}<span style="flex:1"></span><button class="btn pri" data-close="1">Хаах</button></div>`, 'sm');
+    <div class="mf">${S.edit && S.role === 'admin'?'<button class="btn danger" id="pinDel">Pin устгах</button>':''}<span style="flex:1"></span><button class="btn pri" data-close="1">Хаах</button></div>`, 'sm');
   const del = $('#pinDel'); if(del) del.onclick = () => { w.map.markers = w.map.markers.filter(x => x.id !== id); closeModal(); commit(wkey()); };
 }
 function pickSlot(code, day, r){
@@ -1949,6 +1991,7 @@ document.addEventListener('click', e => {
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
+  if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? 'MAXHUB эрх: зөвхөн тэмдэглэгээ (✓/✗, G/R, ★, pin) хийнэ' : 'Танд зөвхөн харах эрх байна'); return; }
   if(!S.edit && (d.actadd||d.safeimp||d.tupl||d.tuplrm||d.wladd||d.wlrm||d.photo||d.gdraw||d.gximp||d.cal||d.slot||d.ck||d.rowadd||d.rowdel||d.star||d.madd||d.mrm||d.rclose||d.rdel)) { toast('“Засах горим” асаана уу'); return; }
   if(d.cal){ const m = curMonth(), o = m[d.cal] = m[d.cal]||{}; o[d.day] = ({'':'g', g:'r', r:''})[o[d.day]||'']; if(!o[d.day]) delete o[d.day]; commit(mkey()); return; }
   if(d.slot){ const [code, dy, r] = d.slot.split('|'); const day = dy === 'w' ? 'w' : +dy; if(longPressed){ longPressed = false; return; }
@@ -2039,12 +2082,14 @@ document.addEventListener('pointerdown', e => {
 
 
 document.addEventListener('submit', e => {
+  if(S.role !== 'admin' && e.target.id !== 'gateForm' && e.target.id !== 'lgForm'){ e.preventDefault(); return; }
   if(e.target.id === 'riskForm'){ e.preventDefault(); const f = e.target; const rs = getDoc(SK('risks'), ()=>({list:[]}));
     rs.list.unshift({ id:uid(), text:f.text.value.trim(), level:f.level.value, area:f.area.value.trim(), owner:f.owner.value.trim(), date:ymd(new Date()), closed:false }); commit(SK('risks')); }
   if(e.target.id === 'exForm'){ e.preventDefault(); const f = e.target; settings().extraPeople.push({ id:'x'+uid(), name:f.name.value.trim(), role:f.role.value.trim(), dept:f.dept.value.trim() }); commit('settings'); }
 });
 document.addEventListener('change', e => {
   const d = e.target.dataset;
+  if(S.role !== 'admin' && e.target.id !== 'pdept') return; // зөвхөн admin тохиргоо, бичвэр өөрчилнө
   if(e.target.id === 'setTitle'){ settings().title = e.target.value; commit('settings'); }
   if(e.target.id === 'setTicker'){ settings().ticker = e.target.value.trim(); commit('settings'); }
   if(e.target.id === 'setPin'){ const v = e.target.value.trim(); if(v && !/^\d{4,8}$/.test(v)){ toast('PIN 4–8 оронтой тоо байна', true); render(); return; } settings().pin = v; commit('settings'); toast(v ? 'PIN шинэчлэгдлээ' : 'PIN унтраалаа'); }
@@ -2066,7 +2111,7 @@ $('#nextW').onclick = () => { S.date = addDays(S.date, 7); render(); };
 $('#todayB').onclick = () => { S.date = new Date(); render(); };
 $('#dateIn').onchange = e => { if(e.target.value){ S.date = parseYmd(e.target.value); render(); } };
 function setEdit(on){ S.edit = on; if(!on) S.gridDraw = false; localStorage.setItem('lif:edit', on?'1':'0'); render(); }
-$('#btnEdit').onclick = () => { if(S.edit) return setEdit(false); const pin = settings().pin ?? '1234'; if(!pin) return setEdit(true); pinModal(pin); };
+$('#btnEdit').onclick = () => { if(S.role === 'viewer'){ toast('Танд зөвхөн харах эрх байна'); return; } setEdit(!S.edit); };
 function pinModal(pin){
   let v = '';
   const draw = () => { $('#pinDots').innerHTML = [...Array(Math.max(4, pin.length))].map((_,i) => `<i class="${i < v.length ? 'on' : ''}"></i>`).join(''); };
@@ -2093,7 +2138,10 @@ function setDisplay(on){
 }
 $('#btnFull').onclick = () => setDisplay(!S.display);
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && S.display) setDisplay(false); });
-$('#btnLogin').onclick = () => { if(S.user){ S.tab='set'; render(); } else loginModal(); };
+$('#btnLogin').onclick = () => { if(!S.user) return showGate();
+  openModal(`<div class="mh"><h2>${esc(S.user.email||'')}</h2><button class="x" data-close="1">×</button></div><div class="mb"><p>Эрх: <b>${({admin:'Admin — бүх зүйлийг засна',maxhub:'MAXHUB — зөвхөн тэмдэглэгээ',viewer:'Хэрэглэгч — зөвхөн харна'})[S.role]}</b></p></div>
+    <div class="mf"><button class="btn danger" id="lgOut">Гарах</button></div>`, 'sm');
+  $('#lgOut').onclick = async () => { await sb.auth.signOut(); closeModal(); S.user = null; S.cloud = false; if(channel) sb.removeChannel(channel); startCloud(); }; };
 $('#btnSave').onclick = async () => {
   Object.keys(S.docs).forEach(k => saveLocal(k));
   if(S.cloud){ clearTimeout(pushTimer); await pushDirty(); toast(S.sync === 'ok' ? 'Хадгаллаа (cloud)' : 'Cloud-д хадгалж чадсангүй — дотор хадгалсан', S.sync !== 'ok'); }
