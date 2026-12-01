@@ -1,5 +1,5 @@
 // LIF Board — энгийн offline cache (сүлжээ эхэнд, тасарвал cache-ээс)
-const C = 'lif-v1';
+const C = 'lif-v2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'logo-premium.png', 'logo-mark.png']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
