@@ -402,7 +402,8 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .cri img{width:4.2rem;height:3.7rem;object-fit:contain}
 .cri.on{border-color:var(--ink);background:var(--y3)}
 .slotb{position:relative}
-.slotb .cric{position:absolute;left:.12rem;top:.12rem;height:1.05rem;width:auto;pointer-events:none;filter:drop-shadow(0 0 1px #fff)}
+.slotb .cric{position:absolute;left:50%;top:.08rem;transform:translateX(-50%);height:1rem;width:auto;pointer-events:none;filter:drop-shadow(0 0 1px #fff)}
+.slotb:has(.cric){padding-top:.9rem}
 .slotb .nt{position:absolute;right:.15rem;top:.05rem;font-size:.7rem}
 .big-grid .slotb .cric{height:1.5rem}
 /* people */
