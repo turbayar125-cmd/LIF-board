@@ -106,3 +106,7 @@ exception when duplicate_object then null; end $$;
 --   LIF admin:  insert into public.lif_roles(email, role) values ('нэр@premiumconcrete.mn','admin') on conflict (email) do update set role = excluded.role;
 -- otpclicenses.mn-д ч ордог хүнийг LIF-д нэмэх бол: ... , lif_only) values ('...','viewer', false) ...
 -- ---------------------------------------------------------------------
+
+-- MAXHUB бүртгэлд эрх олгох (дахин ажиллуулахад аюулгүй)
+insert into public.lif_roles(email, role, lif_only) values ('maxhub@premiumconcrete.mn','maxhub', true)
+  on conflict (email) do update set role = excluded.role, lif_only = true;
