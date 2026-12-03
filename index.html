@@ -419,7 +419,9 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .gbox .note{text-align:center;margin:0 0 1rem}
 .gerr{color:var(--bad);font-weight:700;text-align:center;margin-top:.7rem;min-height:1.2em}
 body.r-viewer #btnEdit,body.r-viewer #btnSave{display:none}
-body.r-maxhub [data-safeimp],body.r-maxhub [data-actadd],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm],body.r-maxhub [data-gximp],body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub .slotb.blank .plus{display:none!important}
+body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo]{display:none!important}
+body.r-maxhub.locked .slotb.blank .plus,body.r-maxhub.locked [data-safeimp],body.r-maxhub.locked [data-actadd],body.r-maxhub.locked [data-gximp]{display:none!important}
+.lockbar{display:none} body.r-maxhub.locked .lockbar{display:inline-flex;align-items:center;gap:.3rem;font-weight:800;font-size:.85rem;background:#fee2e2;color:#7f1d1d;border-radius:2rem;padding:.3rem .7rem}
 body.r-viewer .slotb.blank .plus{display:none}
 /* people */
 .plist{display:flex;flex-direction:column}
@@ -600,6 +602,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   </div>
   <div class="wk" id="wkLabel"></div>
   <div class="sp"></div>
+  <span class="lockbar">🔒 Түгжээтэй — өмнөх мэдээлэл</span>
   <div class="sync" id="sync"><span class="dot"></span><span>…</span></div>
   <button class="sbtn light ed" id="btnSave">💾 Хадгалах</button>
   <button class="sbtn" id="btnReport">📊 Тайлан (Excel)</button>
@@ -751,6 +754,7 @@ async function pushDirty(){
   const keys = [...S.dirty]; S.dirty.clear();
   const rows = keys.map(k => ({ key:k, data:S.docs[k].data, client_t:S.docs[k].t, updated_by:S.user?.email || null, updated_at:new Date().toISOString() }));
   const { error } = await sb.from('lif_docs').upsert(rows);
+  if(error && /LIF:/.test(error.message||'')){ console.warn(error); toast('🔒 Өмнөх мэдээлэл түгжээтэй — өөрчлөлт хадгалагдсангүй', true); await cloudLoad(); render(); setSync('ok'); return; }
   if(error){ keys.forEach(k=>S.dirty.add(k)); console.warn(error); setSync('bad', error.code==='42501' ? 'Cloud эрхгүй — lif_setup.sql-ийг дахин ажиллуулна уу' : 'Cloud-д хадгалж чадсангүй'); setTimeout(queuePush, 15000); return; }
   setSync('ok');
 }
@@ -885,6 +889,7 @@ function renderChrome(){
   $('#wkLabel').innerHTML = `${weekKey(S.date)}<small>${ds[0].getMonth()+1}/${ds[0].getDate()} – ${ds[6].getMonth()+1}/${ds[6].getDate()} · ${DOWL[S.date.getDay()]}, ${S.date.getFullYear()}.${pad(S.date.getMonth()+1)}.${pad(S.date.getDate())}</small>`;
   document.body.classList.toggle('view', !S.edit);
   document.body.classList.toggle('night', S.shift === 'night');
+  document.body.classList.toggle('locked', S.role === 'maxhub' && weekEnd() < lockCut());
   document.querySelectorAll('#shiftSw [data-shift]').forEach(b => b.classList.toggle('on', b.dataset.shift === S.shift));
   $('#wkLabel').insertAdjacentHTML('afterbegin', `<span class="shtag">${S.shift === 'night' ? '☾ Шөнө' : '☀ Өдөр'}</span>`);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.shift === 'night' ? '#0b2340' : '#1d1d1b');
@@ -901,13 +906,27 @@ function applyRole(){
   else if(localStorage.getItem('lif:edit') !== '0') S.edit = true;
   $('#btnLogin').classList.toggle('hidden', !S.user); renderLoginBtn();
 }
-const MAXHUB_OK = new Set(['ck','cal','star','unstar','marker','pinfo','zoom','zclose','zs','pmode','sarch','sweek','close','tab','shift','pk','pp','cri']);
+// MAXHUB: хурлын үеэр засна, гэхдээ өчигдрөөс өмнөх мэдээлэл түгжээтэй
+const lockCut = () => ymd(addDays(new Date(), -1));            // өчигдөр ба түүнээс хойш засагдана
+const isLocked = ds => S.role === 'maxhub' && ds && ds < lockCut();
+const weekEnd = () => ymd(weekDays(S.date)[6]);
+const MAXHUB_NO = new Set(['featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
+function ctxDate(d){
+  const ref = d.slot || d.ck;
+  if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
+  if(d.cal) return `${monthKey(S.date)}-${pad(+d.day)}`;
+  if(d.pinfo) return ((curWeek().map.markers||[]).find(m => m.id === d.pinfo) || {}).date || ymd(S.date);
+  if(d.star || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
+  return weekEnd();
+}
+const VIEW_KEYS = ['pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
 function roleBlocks(d, el){
   if(S.role === 'admin') return false;
   const keys = Object.keys(d).filter(k => !['tab','shift','close'].includes(k));
-  const blockedId = ['tAdd','reloadCloud','logoutB'].includes(el.id) ? false : ['tAdd'].includes(el.id);
-  if(S.role === 'viewer') return keys.length > 0 && !keys.every(k => ['pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp'].includes(k)) || blockedId;
-  return keys.some(k => !MAXHUB_OK.has(k)) || blockedId;
+  if(S.role === 'viewer') return keys.length > 0 && !keys.every(k => VIEW_KEYS.includes(k));
+  if(keys.some(k => MAXHUB_NO.has(k)) || el.id === 'tAdd'){ S._why = 'Ажилтны жагсаалт, тохиргоог зөвхөн admin өөрчилнө'; return true; }
+  if(keys.length && !keys.every(k => VIEW_KEYS.includes(k) && k !== 'pinfo') && isLocked(ctxDate(d))){ S._why = '🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй'; return true; }
+  return false;
 }
 function showGate(msg){
   let g = $('#gate'); if(!g){ g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
@@ -1470,6 +1489,7 @@ class Ink{
   draw(){ this.ctx.clearRect(0,0,this.w,this.h); (this.get()||[]).forEach(s => this.stroke(s)); if(this.cur) this.stroke(this.cur); }
   onDown(e){
     if(!S.edit || S.role === 'viewer') return;
+    if(isLocked(this.kind === 'map' ? ymd(new Date()) : weekEnd())){ toast('🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); return; }
     if(e.target.closest('.mk,.pin')) return;
     const p = this.pt(e);
     if(this.kind === 'map'){ placePin(p[0], p[1]); return; }
@@ -1583,7 +1603,7 @@ function pinInfo(id){
   const t = typesFor().find(x => x.code === m.c), pp = personByName(m.name||'') || { name:m.name||m.c };
   openModal(`<div class="mh"><h2>📍 ${esc(m.name || t?.name || m.c)}</h2><button class="x" data-close="1">×</button></div>
     <div class="mb" style="display:flex;gap:1rem;align-items:center">${avatar(pp,'lg')}<div><b style="font-size:1.15rem">${esc(m.name||'—')}</b><div class="note">${esc(pp.role||'')}</div><div style="margin-top:.4rem"><span class="tag" style="background:${esc(t?.color||'#333')}">${esc(m.c)}</span> ${esc(t?.name||'')} · ${esc(m.date||'')}</div></div></div>
-    <div class="mf">${S.edit && S.role === 'admin'?'<button class="btn danger" id="pinDel">Pin устгах</button>':''}<span style="flex:1"></span><button class="btn pri" data-close="1">Хаах</button></div>`, 'sm');
+    <div class="mf">${S.edit && S.role !== 'viewer' && !isLocked(m.date)?'<button class="btn danger" id="pinDel">Pin устгах</button>':''}<span style="flex:1"></span><button class="btn pri" data-close="1">Хаах</button></div>`, 'sm');
   const del = $('#pinDel'); if(del) del.onclick = () => { w.map.markers = w.map.markers.filter(x => x.id !== id); closeModal(); commit(wkey()); };
 }
 function pickSlot(code, day, r){
@@ -1992,7 +2012,7 @@ document.addEventListener('click', e => {
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
-  if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? 'MAXHUB эрх: зөвхөн тэмдэглэгээ (✓/✗, G/R, ★, pin) хийнэ' : 'Танд зөвхөн харах эрх байна'); return; }
+  if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? (S._why || 'Боломжгүй') : 'Танд зөвхөн харах эрх байна', S.role === 'maxhub'); return; }
   if(!S.edit && (d.actadd||d.safeimp||d.tupl||d.tuplrm||d.wladd||d.wlrm||d.photo||d.gdraw||d.gximp||d.cal||d.slot||d.ck||d.rowadd||d.rowdel||d.star||d.madd||d.mrm||d.rclose||d.rdel)) { toast('“Засах горим” асаана уу'); return; }
   if(d.cal){ const m = curMonth(), o = m[d.cal] = m[d.cal]||{}; o[d.day] = ({'':'g', g:'r', r:''})[o[d.day]||'']; if(!o[d.day]) delete o[d.day]; commit(mkey()); return; }
   if(d.slot){ const [code, dy, r] = d.slot.split('|'); const day = dy === 'w' ? 'w' : +dy; if(longPressed){ longPressed = false; return; }
@@ -2083,14 +2103,19 @@ document.addEventListener('pointerdown', e => {
 
 
 document.addEventListener('submit', e => {
-  if(S.role !== 'admin' && e.target.id !== 'gateForm' && e.target.id !== 'lgForm'){ e.preventDefault(); return; }
+  if(S.role === 'viewer' && e.target.id !== 'gateForm'){ e.preventDefault(); return; }
+  if(S.role === 'maxhub' && (e.target.id === 'exForm' || (e.target.id === 'riskForm' && isLocked(ymd(S.date))))){ e.preventDefault(); toast(e.target.id === 'exForm' ? 'Тохиргоог зөвхөн admin өөрчилнө' : '🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); return; }
   if(e.target.id === 'riskForm'){ e.preventDefault(); const f = e.target; const rs = getDoc(SK('risks'), ()=>({list:[]}));
     rs.list.unshift({ id:uid(), text:f.text.value.trim(), level:f.level.value, area:f.area.value.trim(), owner:f.owner.value.trim(), date:ymd(new Date()), closed:false }); commit(SK('risks')); }
   if(e.target.id === 'exForm'){ e.preventDefault(); const f = e.target; settings().extraPeople.push({ id:'x'+uid(), name:f.name.value.trim(), role:f.role.value.trim(), dept:f.dept.value.trim() }); commit('settings'); }
 });
 document.addEventListener('change', e => {
   const d = e.target.dataset;
-  if(S.role !== 'admin' && e.target.id !== 'pdept') return; // зөвхөн admin тохиргоо, бичвэр өөрчилнө
+  if(S.role === 'viewer' && e.target.id !== 'pdept') return;
+  if(S.role === 'maxhub' && e.target.id !== 'pdept'){
+    if(S.tab === 'set'){ toast('Тохиргоог зөвхөн admin өөрчилнө', true); render(); return; }
+    if((d.dtext || d.note) ? isLocked(ymd(S.date)) || (d.note && isLocked(ymd(new Date(S.date.getFullYear(), S.date.getMonth()+1, 0)))) : isLocked(weekEnd())){ toast('🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); render(); return; }
+  }
   if(e.target.id === 'setTitle'){ settings().title = e.target.value; commit('settings'); }
   if(e.target.id === 'setTicker'){ settings().ticker = e.target.value.trim(); commit('settings'); }
   if(e.target.id === 'setPin'){ const v = e.target.value.trim(); if(v && !/^\d{4,8}$/.test(v)){ toast('PIN 4–8 оронтой тоо байна', true); render(); return; } settings().pin = v; commit('settings'); toast(v ? 'PIN шинэчлэгдлээ' : 'PIN унтраалаа'); }

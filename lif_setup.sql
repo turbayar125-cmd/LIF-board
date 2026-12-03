@@ -56,13 +56,43 @@ drop policy if exists "lif_update" on public.lif_docs;
 drop policy if exists "lif_delete" on public.lif_docs;
 -- Харах: зөвхөн нэвтэрсэн хүн
 create policy "lif_read" on public.lif_docs for select to authenticated using (true);
--- Бичих: admin бүгдийг; maxhub зөвхөн 7 хоног / сар / одны бичлэг (тэмдэглэгээ)
+-- Бичих: admin бүгдийг; maxhub — тохиргоо, ажилтны жагсаалтаас бусдыг (хугацааны түгжээг доорх trigger шалгана)
+create or replace function public.lif_maxhub_key(k text) returns boolean language sql immutable as $$
+  select k ~ '^(n:)?(week:|month:|day:|stars$|actions:|safeday:)' or k in ('schedule','riskimg');
+$$;
 create policy "lif_insert" on public.lif_docs for insert to authenticated with check (
-  public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and key ~ '^(n:)?(week:|month:|stars$)'));
+  public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and public.lif_maxhub_key(key)));
 create policy "lif_update" on public.lif_docs for update to authenticated
-  using      (public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and key ~ '^(n:)?(week:|month:|stars$)'))
-  with check (public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and key ~ '^(n:)?(week:|month:|stars$)'));
+  using      (public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and public.lif_maxhub_key(key)))
+  with check (public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and public.lif_maxhub_key(key)));
 create policy "lif_delete" on public.lif_docs for delete to authenticated using (public.lif_role() = 'admin');
+
+-- 🔒 MAXHUB: өчигдрөөс (Улаанбаатарын цагаар) өмнөх 7 хоног / сар / өдөр / одыг өөрчлөхгүй
+create or replace function public.lif_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare cut date := (now() at time zone 'Asia/Ulaanbaatar')::date - 1; k text := regexp_replace(new.key, '^n:', ''); m text[]; d date;
+begin
+  if public.lif_role() <> 'maxhub' then return new; end if;
+  m := regexp_match(k, '^(week|actions|safeday):(\d{4})-W(\d{2})$');
+  if m is not null then
+    d := to_date(m[2] || m[3], 'IYYYIW') + 5 + 6;           -- 7 хоногийн сүүлийн өдөр (Баасан)
+    if d < cut then raise exception 'LIF: % түгжээтэй (өчигдрөөс өмнөх)', new.key; end if;
+  end if;
+  m := regexp_match(k, '^month:(\d{4}-\d{2})$');
+  if m is not null and (to_date(m[1] || '-01', 'YYYY-MM-DD') + interval '1 month' - interval '1 day')::date < cut then
+    raise exception 'LIF: % түгжээтэй', new.key; end if;
+  m := regexp_match(k, '^day:(\d{4}-\d{2}-\d{2})$');
+  if m is not null and m[1]::date < cut then raise exception 'LIF: % түгжээтэй', new.key; end if;
+  if k = 'stars' and tg_op = 'UPDATE' then
+    if coalesce((select jsonb_agg(e order by e->>'id') from jsonb_array_elements(old.data->'log') e where (e->>'date') < cut::text), '[]')
+       is distinct from
+       coalesce((select jsonb_agg(e order by e->>'id') from jsonb_array_elements(new.data->'log') e where (e->>'date') < cut::text), '[]')
+    then raise exception 'LIF: өмнөх өдрийн од түгжээтэй'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists lif_guard on public.lif_docs;
+create trigger lif_guard before insert or update on public.lif_docs for each row execute function public.lif_guard();
 
 do $$ begin
   alter publication supabase_realtime add table public.lif_docs;
