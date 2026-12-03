@@ -42,6 +42,7 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs button .n{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:#3b3a35;color:var(--y);font-size:.85rem;margin-right:.4rem}
 .tabs button.on{background:var(--y);color:var(--ink)}
 .tabs button.on .n{background:var(--ink)}
+body.r-maxhub .tabs{visibility:hidden}
 .tbtn{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem .9rem;border-radius:.5rem;background:#34332e;color:#fff;font-weight:600;font-size:.98rem;white-space:nowrap}
 .tbtn.on{background:var(--y);color:var(--ink)}
 .tbtn svg{width:1.2rem;height:1.2rem}
@@ -904,6 +905,7 @@ function applyRole(){
   document.body.classList.remove('r-admin','r-maxhub','r-viewer'); document.body.classList.add('r-' + S.role);
   if(S.role === 'viewer'){ S.edit = false; localStorage.setItem('lif:edit','0'); }
   else if(localStorage.getItem('lif:edit') !== '0') S.edit = true;
+  if(S.role === 'maxhub' && S.tab !== 'dash'){ S.tab = 'dash'; if(typeof render === 'function') render(); }
   $('#btnLogin').classList.toggle('hidden', !S.user); renderLoginBtn();
 }
 // MAXHUB: хурлын үеэр засна, гэхдээ өчигдрөөс өмнөх мэдээлэл түгжээтэй
