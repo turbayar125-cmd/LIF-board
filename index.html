@@ -421,7 +421,7 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .gbox .note{text-align:center;margin:0 0 1rem}
 .gerr{color:var(--bad);font-weight:700;text-align:center;margin-top:.7rem;min-height:1.2em}
 body.r-viewer #btnEdit,body.r-viewer #btnSave{display:none}
-body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo]{display:none!important}
+body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm]{display:none!important}
 body.r-maxhub.locked .slotb.blank .plus,body.r-maxhub.locked [data-safeimp],body.r-maxhub.locked [data-actadd],body.r-maxhub.locked [data-gximp]{display:none!important}
 .lockbar{display:none} body.r-maxhub.locked .lockbar{display:inline-flex;align-items:center;gap:.3rem;font-weight:800;font-size:.85rem;background:#fee2e2;color:#7f1d1d;border-radius:2rem;padding:.3rem .7rem}
 body.r-viewer .slotb.blank .plus{display:none}
@@ -913,7 +913,7 @@ function applyRole(){
 const lockCut = () => ymd(addDays(new Date(), -1));            // өчигдөр ба түүнээс хойш засагдана
 const isLocked = ds => S.role === 'maxhub' && ds && ds < lockCut();
 const weekEnd = () => ymd(weekDays(S.date)[6]);
-const MAXHUB_NO = new Set(['featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
+const MAXHUB_NO = new Set(['tupl','tuplrm','featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
 function ctxDate(d){
   const ref = d.slot || d.ck;
   if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
