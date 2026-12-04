@@ -271,6 +271,7 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .ghl{display:flex;flex-direction:column;gap:.3rem;overflow:auto;height:100%}
 .ghr{display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
 .ghr .hat{font-size:1.2rem}.ghr .i{flex:1;min-width:0}.ghr .i b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghr .i small{color:var(--mut);font-size:.75rem}
+.ghr .dd.z{background:#f1f5f9;color:#94a3b8}
 .ghr .dd{font-weight:800;font-size:.8rem;background:#dcfce7;color:#166534;border-radius:1rem;padding:.1rem .5rem;white-space:nowrap}
 .d-map{grid-area:map;display:flex;flex-direction:column;gap:.6rem;min-height:0}
 /* Field Map — баруун баганын ~64%, Safeday — ~36% */
@@ -419,6 +420,13 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .slotb{position:relative}
 .slotb .cric{position:absolute;left:50%;top:.08rem;transform:translateX(-50%);height:1rem;width:auto;pointer-events:none;filter:drop-shadow(0 0 1px #fff)}
 .slotb:has(.cric){padding-top:.9rem}
+.slotb .ghc{position:absolute;left:50%;top:.05rem;transform:translateX(-50%);font-size:.62rem;font-weight:800;color:#166534;background:#dcfce7;border-radius:.6rem;padding:0 .35rem;white-space:nowrap;max-width:95%;overflow:hidden;text-overflow:ellipsis;pointer-events:none;line-height:1.3}
+.slotb:has(.ghc){padding-top:.9rem}
+.big-grid .slotb .ghc{font-size:.8rem}
+.ghpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.5rem}
+.ghpick button{display:flex;align-items:center;gap:.6rem;padding:.6rem;border:2px solid var(--line);border-radius:.7rem;background:#fff;text-align:left}
+.ghpick button.on{border-color:#16a34a;background:#dcfce7}
+.ghpick small{display:block;color:var(--mut);font-size:.75rem}
 .slotb .nt{position:absolute;right:.15rem;top:.05rem;font-size:.7rem}
 .big-grid .slotb .cric{height:1.5rem}
 #gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#3a3934,#1d1d1b);padding:1rem}
@@ -1027,7 +1035,7 @@ function gridHTML(){
   const cellHTML = (t, day, r, e, td, span) => {
     const ref = `${esc(t.code)}|${day}|${r}`; if(e && e.name) slotSt(e);
     const pp = e && e.name ? personByName(e.name) : null;
-    return `<td class="nm${td}" ${span?`colspan="${span}"`:''}><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt" title="Тэмдэглэлтэй">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button></td>`
+    return `<td class="nm${td}" ${span?`colspan="${span}"`:''}><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${e.gh?`<span class="ghc" title="Ногоон малгайтан: ${esc(e.gh)}">🟢 ${esc(firstName(e.gh))}</span>`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt" title="Тэмдэглэлтэй">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button></td>`
       + `<td class="ck${td}"><button class="ckb ${e?.a||''}" data-ck="${ref}|a" aria-label="1-р тэмдэглэгээ">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b" aria-label="2-р тэмдэглэгээ">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></td>`;
   };
   for(let ti=0; ti<TT.length; ti++){
@@ -1037,7 +1045,7 @@ function gridHTML(){
       const grp = [t]; if(TT[ti+1]?.freq === 'week'){ grp.push(TT[ti+1]); ti++; }
       h += `<tr class="band"><td colspan="${CS}" class="wkband"><div class="wkgrid">${grp.map(g => `<div style="border-top:2px solid ${esc(g.color)}">${esc(g.name)} <small class="wk1">7 хоногт 1</small></div>`).join('')}</div></td></tr>`;
       h += `<tr class="slot"><td colspan="${CS}" class="wkrow"><div class="wkgrid">${grp.map(g => { const e = (((w.grid[g.code]||{}).w)||[])[0], ref = `${esc(g.code)}|w|0`; if(e && e.name) slotSt(e); const pp = e && e.name ? personByName(e.name) : null;
-        return `<div class="wkc"><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button><div class="ckw"><button class="ckb ${e?.a||''}" data-ck="${ref}|a">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></div></div>`; }).join('')}</div></td></tr>`;
+        return `<div class="wkc"><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${e.gh?`<span class="ghc" title="Ногоон малгайтан: ${esc(e.gh)}">🟢 ${esc(firstName(e.gh))}</span>`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button><div class="ckw"><button class="ckb ${e?.a||''}" data-ck="${ref}|a">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></div></div>`; }).join('')}</div></td></tr>`;
       continue;
     }
     const n = rowsFor(w, t);
@@ -1057,11 +1065,11 @@ function featuredPeople(){
 // Ногоон малгайтан (шинэ ажилчид) — ээлж тус бүр
 const ghList = () => (peek(SK('greenhat'), () => ({list:[]})).list || []);
 function ghHTML(){
-  const L = ghList().slice().reverse();
+  const L = ghList().slice().reverse(), c0 = ghCounts(); L.sort((a,b) => (c0[normName(b.name)]||0) - (c0[normName(a.name)]||0));
   if(!L.length) return `<div class="empty" style="height:auto;padding:.6rem"><div><b>Ногоон малгайтан бүртгээгүй</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>`;
-  const today = new Date();
-  return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name };
-    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div></div>`; }).join('')}</div>`;
+  const cnt = ghCounts();
+  return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name }, n = cnt[normName(g.name)] || 0;
+    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div><span class="dd ${n ? '' : 'z'}" title="Энэ 7 хоногт Green Hat-д сонгогдсон">${n}</span></div>`; }).join('')}</div>`;
 }
 function ghForm(id){
   if(!S.edit) return;
@@ -1682,18 +1690,30 @@ function riskPick(e, after){
   $('.crgrid').onclick = ev => { const b = ev.target.closest('[data-cri]'); if(!b) return; e.risk = b.dataset.cri; closeModal(); commit(wkey()); after && after(); };
   const n = $('#crNone'); if(n) n.onclick = () => { delete e.risk; closeModal(); commit(wkey()); };
 }
+function ghPick(e){
+  const L = ghList();
+  openModal(`<div class="mh"><h2>🟢 Ногоон малгайтан сонгох — ${esc(e.name)}</h2><button class="x" data-close="1">×</button></div>
+    <div class="mb">${L.length ? `<div class="ghpick">${L.map(g => `<button type="button" class="${e.gh && normName(e.gh) === normName(g.name) ? 'on' : ''}" data-ghp="${esc(g.name)}">${avatar(personByName(g.name) || { name:g.name }, 'sm')}<span><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>` : '<p class="note">Ногоон малгайтны жагсаалт хоосон байна. Самбарын “Ногоон малгайтан” хэсэгт “+” дарж нэмнэ.</p>'}</div>
+    <div class="mf">${e.gh ? '<button class="btn danger" id="ghNone">Арилгах</button>' : ''}<span style="flex:1"></span><button class="btn" data-close="1">Алгасах</button></div>`);
+  const pk = document.querySelector('.ghpick'); if(pk) pk.onclick = ev => { const b = ev.target.closest('[data-ghp]'); if(!b) return; e.gh = b.dataset.ghp; closeModal(); commit(wkey()); };
+  const n = $('#ghNone'); if(n) n.onclick = () => { delete e.gh; closeModal(); commit(wkey()); };
+}
+// энэ 7 хоногт Green Hat мөрөнд тухайн ногоон малгайтан хэдэн удаа сонгогдсон
+function ghCounts(){ const out = {}; for(const arr of Object.values((curWeek().grid || {}).GH || {})) for(const e of arr || []) if(e && e.gh){ const k = normName(e.gh); out[k] = (out[k] || 0) + 1; } return out; }
 function slotMenu(code, day, r){
   const w = curWeek(), arr = (w.grid[code]||{})[day]||[], e = arr[r]; if(!e || !e.name) return;
   const t = typesFor().find(x=>x.code===code);
   openModal(`<div class="mh"><h2>${esc(e.name)}</h2><button class="x" data-close="1">×</button></div>
     <div class="mb"><p class="note">${esc(t?.name||code)} · ${dayLabel(day)}</p>
     ${code === 'CRM' ? `<div class="fld"><label>Critical Risk</label><button class="btn" id="smRisk" style="justify-content:flex-start">${e.risk ? `<img src="cr/${e.risk}.png" alt="" style="height:2rem">${esc(crName(e.risk))}` : '⚠ Сонгох'}</button></div>` : ''}
+    ${code === 'GH' ? `<div class="fld"><label>Ногоон малгайтан</label><button class="btn" id="smGh" style="justify-content:flex-start">${e.gh ? '🟢 ' + esc(e.gh) : '🟢 Сонгох'}</button></div>` : ''}
     <div class="fld"><label>Тэмдэглэл</label><input class="inp" id="smNote" value="${esc(e.note||'')}" placeholder="Сонголттой"></div></div>
     <div class="mf"><button class="btn danger" id="smDel">Нүдийг цэвэрлэх</button><button class="btn" id="smChg">Хүн солих</button><span style="flex:1"></span><button class="btn pri" id="smOk">Хадгалах</button></div>`, 'sm');
   $('#smDel').onclick = () => { arr[r] = null; closeModal(); commit(wkey()); };
   $('#smOk').onclick = () => { e.note = $('#smNote').value.trim(); closeModal(); commit(wkey()); };
   $('#smChg').onclick = () => { closeModal(); pickSlot(code, day, r); };
   const rk = $('#smRisk'); if(rk) rk.onclick = () => { e.note = $('#smNote').value.trim(); closeModal(); riskPick(e); };
+  const gk = $('#smGh'); if(gk) gk.onclick = () => { e.note = $('#smNote').value.trim(); closeModal(); ghPick(e); };
 
 }
 function placePin(x, y){
@@ -1717,9 +1737,10 @@ function pickSlot(code, day, r){
   pickPerson({ title:`${t?.name||code} — ${dayLabel(day)}`, onPick:name => {
     const w = curWeek(); w.grid[code] = w.grid[code]||{}; const arr = w.grid[code][day] = w.grid[code][day]||[];
     while(arr.length < r) arr.push(null);
-    const old = arr[r]; arr[r] = { id: old?.id || uid(), name, a: old?.a || '', b: old?.b || '', note: old?.note || '', ...(old?.risk ? { risk:old.risk } : {}) };
+    const old = arr[r]; arr[r] = { id: old?.id || uid(), name, a: old?.a || '', b: old?.b || '', note: old?.note || '', ...(old?.risk ? { risk:old.risk } : {}), ...(old?.gh ? { gh:old.gh } : {}) };
     commit(wkey(), {noRender:true}); S.needRender = true;
-    if(code === 'CRM' && !arr[r].risk) setTimeout(() => riskPick(arr[r]), 0); } });
+    if(code === 'CRM' && !arr[r].risk) setTimeout(() => riskPick(arr[r]), 0);
+    if(code === 'GH' && !arr[r].gh && ghList().length) setTimeout(() => ghPick(arr[r]), 0); } });
 }
 
 /* ================= image upload ================= */
