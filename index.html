@@ -861,7 +861,7 @@ async function startCloud(){
 // fallback poll (realtime унтарсан тохиолдолд)
 setInterval(async () => {
   if(!S.cloud || S.dirty.size || S.drawing) return;
-  const keys = [actKey(), 'settings', wkey(), mkey(), SK('risks'), 'schedule', 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
+  const keys = [actKey(), 'settings', wkey(), mkey(), SK('risks'), 'schedule', SK('riskimg'), 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
   const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', keys);
   let ch = false;
   for(const r of data||[]){ const loc = S.docs[r.key]; if(!loc || (r.client_t||0) > (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
@@ -1142,7 +1142,7 @@ function risksHTML(compact){
 
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
 const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' }, map:{ n:'', t:'Field Map' }, act:{ n:'⚡', t:'Action' } };
-const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? null : peek('riskimg', ()=>({})).img;
+const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? null : peek(SK('riskimg'), ()=>({})).img;
 function topBtns(k){ return `<button class="more" data-zoom="${k}" title="Томруулах — зураг оруулах, солих">⛶</button>`; }
 function topBody(k, big){
   if(k === 'safe') return safeHTML(big);
@@ -1471,7 +1471,7 @@ function viewRisk(){
       <input class="inp" name="area" placeholder="Байршил / алба" style="flex:1;min-width:9rem">
       <input class="inp" name="owner" placeholder="Хариуцагч" style="flex:1;min-width:9rem">
       <button class="btn pri">+ Нэмэх</button></form>` : '') + (risksHTML(false) || '<div class="empty" style="height:auto;min-height:8rem"><div><b>Эрсдэл бүртгээгүй</b></div></div>'), {cls:'full'})}
-    ${panel('', 'Зураг / QR', imgDocHTML('riskimg', 'Зураг оруулаагүй', 'QR код, зурагт хуудас г.м.') + (S.edit?`<div class="bar" style="margin-top:.6rem"><button class="btn" data-upimg="riskimg">Зураг оруулах</button><button class="btn danger" data-rmimg="riskimg">Устгах</button></div>`:''), {cls:'full'})}</div>`;
+    ${panel('', 'Зураг / QR', imgDocHTML(SK('riskimg'), 'Зураг оруулаагүй', 'QR код, зурагт хуудас г.м.') + (S.edit?`<div class="bar" style="margin-top:.6rem"><button class="btn" data-upimg="${SK('riskimg')}">Зураг оруулах</button><button class="btn danger" data-rmimg="${SK('riskimg')}">Устгах</button></div>`:''), {cls:'full'})}</div>`;
 }
 function viewPeople(){
   const st = weekStats(curWeek()), fav = new Set(curWeek().featured||[]), types = typesFor();
@@ -2185,8 +2185,8 @@ document.addEventListener('click', e => {
   if(d.zoom){ openZoom(d.zoom); return; }
   if(d.zclose){ if(S.zoom === 'map'){ S.mz = 1; S.zoom = null; render(); return; } S.pen.mode = 'pen'; S.zoom = null; renderZoom(); mInks = mInks.filter(i => i.el.isConnected); mInks.forEach(i => i.draw()); return; }
   if(d.zs !== undefined){ S.zs = d.zs === '0' ? 1 : Math.max(1, Math.min(4, S.zs + (+d.zs) * 0.5)); renderZoom(); return; }
-  if(d.tupl){ pickImage(url => { if(d.tupl === 'meet'){ curWeek().meeting.img = url; commit(wkey()); } else { const key = d.tupl === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = url; commit(key); } toast('Зураг хадгаллаа'); }); return; }
-  if(d.tuplrm){ if(!confirm('Зургийг устгах уу?')) return; if(d.tuplrm === 'meet'){ curWeek().meeting.img = null; commit(wkey()); } else { const key = d.tuplrm === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = null; commit(key); } return; }
+  if(d.tupl){ pickImage(url => { if(d.tupl === 'meet'){ curWeek().meeting.img = url; commit(wkey()); } else { const key = d.tupl === 'sched' ? 'schedule' : SK('riskimg'); getDoc(key, ()=>({})).img = url; commit(key); } toast('Зураг хадгаллаа'); }); return; }
+  if(d.tuplrm){ if(!confirm('Зургийг устгах уу?')) return; if(d.tuplrm === 'meet'){ curWeek().meeting.img = null; commit(wkey()); } else { const key = d.tuplrm === 'sched' ? 'schedule' : SK('riskimg'); getDoc(key, ()=>({})).img = null; commit(key); } return; }
   if(d.pinfo){ pinInfo(d.pinfo); return; }
   if(d.placecancel){ S.placing = null; render(); return; }
   if(d.pmode){ S.pmode = d.pmode; render(); return; }
