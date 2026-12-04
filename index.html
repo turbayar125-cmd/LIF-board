@@ -523,7 +523,7 @@ body.view .mmeta .ad,body.r-viewer .mmeta .ad{display:none}
 .mapfit.zm{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
 .mapfit.zm .mapbox{margin:0;width:calc(min(100cqw, calc(100cqh * var(--ar,1.6))) * var(--mz))}
 .d-map .mapdash .mapfit.zm .mapbox{width:calc(var(--mz) * 100%)!important;height:calc(var(--mz) * 100%)!important;touch-action:pan-x pan-y}
-.mzc{display:inline-flex;gap:.2rem;align-items:center}.mzc .zp{font-weight:800;font-size:.8rem;min-width:2.6rem;text-align:center}
+.mzc{display:inline-flex;gap:.2rem;align-items:center} #zoomov .mzc{gap:.4rem} #zoomov .mzc .more{min-width:2.8rem;height:2.8rem;font-size:1.3rem} #zoomov .mzc .zp{font-size:1.05rem;min-width:3.6rem}.mzc .zp{font-weight:800;font-size:.8rem;min-width:2.6rem;text-align:center}
 #mxBack{display:none;position:fixed;left:1rem;bottom:1rem;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 body.r-maxhub.notdash #mxBack{display:inline-flex}
 .tools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
@@ -1134,7 +1134,7 @@ function risksHTML(compact){
 }
 
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
-const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' }, act:{ n:'⚡', t:'Action' } };
+const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' }, map:{ n:'', t:'Field Map' }, act:{ n:'⚡', t:'Action' } };
 const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? null : peek('riskimg', ()=>({})).img;
 function topBtns(k){ return `<button class="more" data-zoom="${k}" title="Томруулах — зураг оруулах, солих">⛶</button>`; }
 function topBody(k, big){
@@ -1148,12 +1148,20 @@ function topBody(k, big){
   const body = (dt ? `<div class="mtext risk" ${big?'style="max-height:none;font-size:1.3rem"':''}>${esc(dt)}</div>` : '') + (open || big ? (risksHTML(!big) || '') : '');
   return body + im || `<div class="empty"><div><b>SI хуваарь оруулаагүй</b>${S.edit?'⛶ дарж зураг оруулна':''}</div></div>`;
 }
-function openZoom(k){ S.zoom = k; S.zs = 1; renderZoom(); requestAnimationFrame(fitSafe); }
+let mapZInk = null;
+function openZoom(k){ if(k === 'map') S.mz = 1; S.zoom = k; S.zs = 1; renderZoom(); requestAnimationFrame(fitSafe); }
 function renderZoom(){
   let el = $('#zoomov');
   if(!S.zoom){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement('div'); el.id = 'zoomov'; document.body.appendChild(el); }
-  const k = S.zoom, T = TOPS[k], img = topImg(k);
+  const k = S.zoom, T = TOPS[k];
+  if(k === 'map'){
+    el.innerHTML = `<div class="zh"><h2>📍 Field Map</h2><span class="sp"></span>${mzCtl()}<button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
+      <div class="zb" style="flex-direction:column;gap:.5rem">${S.placing ? `<div class="placing">📍 <b>${esc(S.placing.name)}</b> — байршил дээр нь дарна уу <button class="btn" data-placecancel="1">Болих</button></div>` : ''}${S.role !== 'viewer' ? mapTools() : ''}<div class="mapfit${(S.mz||1) > 1 ? ' zm' : ''}" style="flex:1;min-height:0;--mz:${S.mz||1}">${mapHTML(false)}</div></div>`;
+    if(mapZInk) mapZInk.destroy(); const mm = el.querySelector('#mapMain'); mapZInk = mm ? new Ink(mm, () => curWeek().map.ink, true, 'map') : null;
+    return;
+  }
+  const img = topImg(k);
   el.innerHTML = `<div class="zh"><h2>${T.t}</h2><span class="sp"></span>
     ${img ? `<button class="btn" data-zs="-1">−</button><span class="zpct">${Math.round(S.zs*100)}%</span><button class="btn" data-zs="1">+</button><button class="btn" data-zs="0">⟲</button>` : ''}
     ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>${safeHas() ? '<button class="btn danger" data-saferm="1">🗑 Excel устгах</button>' : ''}` : ''}
@@ -1235,7 +1243,7 @@ function viewDash(){
     <div class="d-feat">${panel('★', `Онцлох ярилцлага${(() => { const n = featuredPeople().filter(p => starInfo(p.name).n > 0).length; return n ? ' · '+n+' хүн' : ''; })()}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}${panel('', `🟢 Ногоон малгайтан${ghList().length ? ' · '+ghList().length : ''}`, ghHTML(), {cls:'ghp', right: S.edit ? '<button class="more" data-ghadd="1" title="Ногоон малгайтан нэмэх">+</button>' : ''})}</div>
     <div class="d-grid">${panel('','Үндсэн хуваарь', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
-      ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit${mzCls()}">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map', right:mzCtl()})}
+      ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit${mzCls()}">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map', right:mzCtl() + '<button class="more" data-zoom="map" title="Бүтэн дэлгэцээр">⛶</button>'})}
       ${S.shift === 'night' ? '' : panel('⚡','Action', actHTML(), {cls:'actp', right:(S.edit ? '<button class="more" data-actadd="1" title="Action нэмэх">+</button>' : '') + '<button class="more" data-zoom="act" title="Томруулах">⛶</button>'})}
       ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' + (safeHas() ? '<button class="more" data-saferm="1" title="Оруулсан Excel-ийг устгах">🗑</button>' : '') : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
     </div>
@@ -2151,7 +2159,7 @@ document.addEventListener('click', e => {
   if(d.actadd){ actModal(); return; }
   if(d.act){ if(!S.edit){ toast('“✎ Засах” горимд засна'); return; } actModal(d.act); return; }
   if(d.zoom){ openZoom(d.zoom); return; }
-  if(d.zclose){ S.pen.mode = 'pen'; S.zoom = null; renderZoom(); return; }
+  if(d.zclose){ if(S.zoom === 'map'){ S.mz = 1; S.zoom = null; render(); return; } S.pen.mode = 'pen'; S.zoom = null; renderZoom(); return; }
   if(d.zs !== undefined){ S.zs = d.zs === '0' ? 1 : Math.max(1, Math.min(4, S.zs + (+d.zs) * 0.5)); renderZoom(); return; }
   if(d.tupl){ pickImage(url => { if(d.tupl === 'meet'){ curWeek().meeting.img = url; commit(wkey()); } else { const key = d.tupl === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = url; commit(key); } toast('Зураг хадгаллаа'); }); return; }
   if(d.tuplrm){ if(!confirm('Зургийг устгах уу?')) return; if(d.tuplrm === 'meet'){ curWeek().meeting.img = null; commit(wkey()); } else { const key = d.tuplrm === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = null; commit(key); } return; }
@@ -2189,7 +2197,7 @@ document.addEventListener('click', e => {
 });
 // map marker erase (pointerdown, so it works over canvas)
 document.addEventListener('pointerdown', e => {
-  const mk = e.target.closest('.pin'); if(!mk || S.tab!=='map' || !mk.closest('#mapMain')) return;
+  const mk = e.target.closest('.pin'); if(!mk || !(S.tab==='map' || S.zoom==='map') || !mk.closest('#mapMain')) return;
   e.preventDefault(); e.stopPropagation();
   pinInfo(mk.dataset.mk);
 }, true);
