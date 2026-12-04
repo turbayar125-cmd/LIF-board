@@ -421,7 +421,7 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .gbox .note{text-align:center;margin:0 0 1rem}
 .gerr{color:var(--bad);font-weight:700;text-align:center;margin-top:.7rem;min-height:1.2em}
 body.r-viewer #btnEdit,body.r-viewer #btnSave{display:none}
-body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm],body.r-maxhub [data-safeimp]{display:none!important}
+body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm],body.r-maxhub [data-safeimp],body.r-maxhub [data-saferm]{display:none!important}
 body.r-maxhub.locked .slotb.blank .plus,body.r-maxhub.locked [data-safeimp],body.r-maxhub.locked [data-actadd],body.r-maxhub.locked [data-gximp]{display:none!important}
 .lockbar{display:none} body.r-maxhub.locked .lockbar{display:inline-flex;align-items:center;gap:.3rem;font-weight:800;font-size:.85rem;background:#fee2e2;color:#7f1d1d;border-radius:2rem;padding:.3rem .7rem}
 body.r-viewer .slotb.blank .plus{display:none}
@@ -933,7 +933,7 @@ function applyRole(){
 const lockCut = () => ymd(addDays(new Date(), -1));            // өчигдөр ба түүнээс хойш засагдана
 const isLocked = ds => S.role === 'maxhub' && ds && ds < lockCut();
 const weekEnd = () => ymd(weekDays(S.date)[6]);
-const MAXHUB_NO = new Set(['safeimp','tupl','tuplrm','featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
+const MAXHUB_NO = new Set(['saferm','safeimp','tupl','tuplrm','featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
 function ctxDate(d){
   const ref = d.slot || d.ck;
   if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
@@ -1113,7 +1113,7 @@ function renderZoom(){
   const k = S.zoom, T = TOPS[k], img = topImg(k);
   el.innerHTML = `<div class="zh"><h2>${T.t}</h2><span class="sp"></span>
     ${img ? `<button class="btn" data-zs="-1">−</button><span class="zpct">${Math.round(S.zs*100)}%</span><button class="btn" data-zs="1">+</button><button class="btn" data-zs="0">⟲</button>` : ''}
-    ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>` : ''}
+    ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>${safeHas() ? '<button class="btn danger" data-saferm="1">🗑 Excel устгах</button>' : ''}` : ''}
     ${S.edit && k === 'meet' ? ['#1d1d1b','#dc2626','#2563eb'].map(c => `<button class="pen ${S.pen.mode==='pen'&&S.pen.color===c?'sel':''}" style="background:${c}" data-pen="${c}" aria-label="Үзэг"></button>`).join('') + `<button class="btn ${S.pen.mode==='erase'?'on':''}" data-erase="1">⌫ Арилгагч</button><button class="btn" data-undo="meet">↶ Буцаах</button>` : ''}
     ${S.edit && k !== 'safe' && k !== 'meet' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
     <button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
@@ -1192,7 +1192,7 @@ function viewDash(){
     <div class="d-map">
       ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map'})}
       ${S.shift === 'night' ? '' : panel('⚡','Action', actHTML(), {cls:'actp', right:(S.edit ? '<button class="more" data-actadd="1" title="Action нэмэх">+</button>' : '') + '<button class="more" data-zoom="act" title="Томруулах">⛶</button>'})}
-      ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
+      ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' + (safeHas() ? '<button class="more" data-saferm="1" title="Оруулсан Excel-ийг устгах">🗑</button>' : '') : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
     </div>
   </div>`;
 }
@@ -1229,6 +1229,12 @@ const safeKey = (sh, d) => (sh === 'night' ? 'n:' : '') + 'safeday:' + weekKey(d
 function migrateSafe(){
   for(const sh of ['day','night']){ const old = (sh === 'night' ? 'n:' : '') + 'safeday', o = S.docs[old];
     if(o && o.data && (o.data.list || o.data.rows) && !o.data.moved){ const k = safeKey(sh, o.data.at ? parseYmd(o.data.at) : new Date()); if(!S.docs[k]){ S.docs[k] = { data:{ ...o.data }, t:Date.now() }; saveLocal(k); S.dirty.add(k); } o.data.moved = true; o.t = Date.now(); saveLocal(old); S.dirty.add(old); queuePush(); } }
+}
+const safeHas = () => ['day','night'].some(sh => { const d = peek(safeKey(sh), () => ({})); return (d.list && d.list.length) || (d.rows && d.rows.length); });
+function removeSafe(){
+  if(!confirm(weekKey(S.date) + ' — оруулсан Safeday Excel-ийг (Өдөр, Шөнө) устгах уу?')) return;
+  for(const sh of ['day','night']){ const d = getDoc(safeKey(sh), () => ({})); Object.keys(d).forEach(k => delete d[k]); commit(safeKey(sh), {noRender:true}); }
+  render(); toast('Safeday Excel устгагдлаа');
 }
 const safeDoc = () => { migrateSafe(); return peek(safeKey(S.shift), () => ({})); };
 function safeHTML(big){
@@ -2092,6 +2098,7 @@ document.addEventListener('click', e => {
   if(d.gximp){ importWeekExcel(); return; }
   if(d.gxexp){ exportWeekExcel(); return; }
   if(d.safeimp){ importSafe(); return; }
+  if(d.saferm){ removeSafe(); return; }
   if(d.actadd){ actModal(); return; }
   if(d.act){ if(!S.edit){ toast('“✎ Засах” горимд засна'); return; } actModal(d.act); return; }
   if(d.zoom){ openZoom(d.zoom); return; }
