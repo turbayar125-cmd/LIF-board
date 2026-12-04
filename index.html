@@ -1057,26 +1057,24 @@ function featuredPeople(){
 // Ногоон малгайтан (шинэ ажилчид) — ээлж тус бүр
 const ghList = () => (peek(SK('greenhat'), () => ({list:[]})).list || []);
 function ghHTML(){
-  const L = ghList().slice().sort((a,b) => (b.start||'').localeCompare(a.start||'') || a.name.localeCompare(b.name));
+  const L = ghList().slice().reverse();
   if(!L.length) return `<div class="empty" style="height:auto;padding:.6rem"><div><b>Ногоон малгайтан бүртгээгүй</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>`;
   const today = new Date();
-  return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name }; const d = g.start ? Math.floor((today - parseYmd(g.start)) / 864e5) : null;
-    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept, g.mentor ? 'Ментор: ' + g.mentor : ''].filter(Boolean).join(' · '))}</small></div>${d !== null && d >= 0 ? `<span class="dd" title="Ажилд орсон: ${esc(g.start)}">${d} хоног</span>` : ''}</div>`; }).join('')}</div>`;
+  return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name };
+    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div></div>`; }).join('')}</div>`;
 }
 function ghForm(id){
   if(!S.edit) return;
   const doc = getDoc(SK('greenhat'), () => ({list:[]})); doc.list = doc.list || [];
-  const g = doc.list.find(x => x.id === id) || { id:'g' + Date.now().toString(36), name:'', role:'', dept:'', start:ymd(new Date()), mentor:'' };
+  const g = doc.list.find(x => x.id === id) || { id:'g' + Date.now().toString(36), name:'', role:'', dept:'' };
   openModal(`<div class="mh"><h3>🟢 Ногоон малгайтан</h3><button class="x" data-close="1">✕</button></div>
     <form id="ghF" class="mb" style="display:grid;gap:.6rem">
       <div class="fld"><label>Нэр</label><input class="inp" name="name" required value="${esc(g.name)}" autocomplete="off"></div>
       <div class="fld"><label>Албан тушаал</label><input class="inp" name="role" value="${esc(g.role)}"></div>
       <div class="fld"><label>Алба</label><input class="inp" name="dept" value="${esc(g.dept)}"></div>
-      <div class="fld"><label>Ажилд орсон огноо</label><input class="inp" type="date" name="start" value="${esc(g.start||'')}"></div>
-      <div class="fld"><label>Ментор / хариуцагч</label><input class="inp" name="mentor" value="${esc(g.mentor||'')}"></div>
       <div class="mf">${doc.list.includes(g) ? '<button type="button" class="btn danger" id="ghDel">Хасах</button>' : ''}<span style="flex:1"></span><button class="btn pri">Хадгалах</button></div>
     </form>`, 'sm');
-  $('#ghF').onsubmit = ev => { ev.preventDefault(); const f = new FormData(ev.target); ['name','role','dept','start','mentor'].forEach(k => g[k] = String(f.get(k)||'').trim()); if(!g.name) return; if(!doc.list.includes(g)) doc.list.push(g); closeModal(); commit(SK('greenhat')); };
+  $('#ghF').onsubmit = ev => { ev.preventDefault(); const f = new FormData(ev.target); ['name','role','dept'].forEach(k => g[k] = String(f.get(k)||'').trim()); if(!g.name) return; if(!doc.list.includes(g)) doc.list.push(g); closeModal(); commit(SK('greenhat')); };
   const del = $('#ghDel'); if(del) del.onclick = () => { if(!confirm(g.name + ' — жагсаалтаас хасах уу?')) return; doc.list = doc.list.filter(x => x !== g); closeModal(); commit(SK('greenhat')); };
 }
 function peopleListHTML(limit){
