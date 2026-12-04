@@ -464,22 +464,22 @@ textarea.inp{height:auto;padding:.6rem .8rem}
   repeating-linear-gradient(#fff 0 2.3rem, #efe9d8 2.3rem calc(2.3rem + 1px));border-radius:.4rem;overflow:hidden}
 .inkwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 /* Өндөр эрсдэлтэй ажлын төлөвлөгөө — мөр бүр: гар бичмэл + CRM тэмдэг + шинж */
-.mrows{display:flex;flex-direction:column;flex:1;min-height:0;gap:0}
-.mrow{flex:1;min-height:2.2rem;display:flex;align-items:stretch;border-bottom:1px solid #dbe4ea}
+.mblock{position:relative;flex:1;min-height:0;width:100%;touch-action:none;container-type:size;display:flex;flex-direction:column;background:#fff;border-radius:.4rem;overflow:hidden}
+.mblock>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.mrow{flex:1;min-height:0;display:flex;justify-content:flex-end;border-bottom:1px solid #dbe4ea;pointer-events:none}
 .mrow:last-child{border-bottom:0}
-.mrow .mink{flex:1;min-width:0;position:relative;touch-action:none}
-.mrow .mink canvas{position:absolute;inset:0;width:100%;height:100%}
-.mrow .mmeta{flex:0 0 auto;display:flex;align-items:center;gap:.2rem;padding:0 .2rem;max-width:55%;flex-wrap:wrap;justify-content:flex-end;border-left:1px dashed transparent;background:none}
-body:not(.view):not(.r-viewer) .mrow .mmeta{border-left-color:#dbe4ea;min-width:2rem}
-.mmeta img{height:1.55rem;width:1.55rem;object-fit:contain}
-.mmeta .tg{font-size:.62rem;font-weight:800;border-radius:.3rem;padding:.08rem .3rem;line-height:1.15;white-space:nowrap}
+.mrow .mmeta{pointer-events:auto;width:34%;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:1%;padding:0 1%;flex-wrap:nowrap;overflow:hidden;background:none;border-left:1px dashed transparent;position:relative;z-index:3}
+body:not(.view):not(.r-viewer) .mrow .mmeta{border-left-color:#dbe4ea}
+.mmeta img{height:calc(100cqh / 5 * .7);width:calc(100cqh / 5 * .7);object-fit:contain;flex:0 1 auto;min-width:0}
+.mmeta .tg{flex:none}
+.mmeta .tg{font-size:calc(100cqh / 5 * .2);font-weight:800;border-radius:.3em;padding:.1em .35em;line-height:1.15;white-space:nowrap}
 .mmeta .tg.nr{background:#fef3c7;color:#92400e}.mmeta .tg.nn{background:#fee2e2;color:#991b1b}
-.mmeta .ad{color:#94a3b8;font-weight:800;font-size:.9rem}
+.mmeta .ad{color:#94a3b8;font-weight:800;font-size:calc(100cqh / 5 * .28)}
 body.view .mmeta .ad,body.r-viewer .mmeta .ad{display:none}
-.zside .mrows,.mbig .mrows{min-height:70vh}
-.zside .mrow,.mbig .mrow{min-height:4.2rem}
-.zside .mmeta img,.mbig .mmeta img{height:2.6rem;width:2.6rem}
-.zside .mmeta .tg,.mbig .mmeta .tg{font-size:.85rem;padding:.15rem .45rem}
+.mfit{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}
+.mfit .mblock{flex:none;aspect-ratio:var(--ar);width:min(100cqw, 100cqh * var(--ar));height:auto;border:1px solid var(--line)}
+#zoomov .zside:has(.mfit){display:flex;flex-direction:column}
+.mbig{height:70vh;display:flex;flex-direction:column}
 .mflags{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .8rem}
 .mflags label{display:flex;align-items:center;gap:.45rem;border:2px solid var(--line);border-radius:.6rem;padding:.55rem .8rem;font-weight:700;cursor:pointer}
 .mflags input{width:1.2rem;height:1.2rem}
@@ -1055,16 +1055,20 @@ function meetingPeopleHTML(big){
   return (!big && m.text ? `<div class="mtext">${esc(m.text)}</div>` : '') + `<div class="cell" style="margin-bottom:.4rem">${(m.people||[]).map(n => `<button class="pc ok" data-mrm="${esc(n)}"><span class="tx">${esc(n)}</span>${S.edit?' <span class="st" style="color:var(--mut)">×</span>':''}</button>`).join('')}<button class="add" data-madd="1">+</button></div>`;
 }
 
-const MROWS = 4, MROWS_BIG = 10;
-function meetRows(n){ const m = curWeek().meeting; m.rows = m.rows || []; while(m.rows.length < n) m.rows.push({ ink:[], cr:[], nr:false, nn:false }); return m.rows; }
+const MROWS = 5;
+function meetRows(n){ const m = curWeek().meeting; m.rows = m.rows || []; while(m.rows.length < n) m.rows.push({ cr:[], nr:false, nn:false }); return m.rows; }
+const meetAR = () => +localStorage.getItem('lif:mar') || 2.4;
 function meetRowsHTML(big){
-  const n = Math.max(big ? MROWS_BIG : MROWS, (curWeek().meeting.rows||[]).filter(r => r.ink.length || r.cr.length || r.nr || r.nn).length + (big ? 1 : 0));
-  return `<div class="mrows">${meetRows(n).slice(0, n).map((r, i) => `<div class="mrow"><div class="mink" data-mink="${i}"></div><button class="mmeta" data-mrow="${i}" title="CRM тэмдэг, ажлын шинж">${(r.cr||[]).map(c => `<img src="cr/${c}.png" alt="" title="${esc(crName(c))}">`).join('')}${r.nr?`<span class="tg nr">${big?'Байнга хийгддэггүй ажил':'Байнга бус'}</span>`:''}${r.nn?`<span class="tg nn">${big?'Өмнө нь хийгдэж байгаагүй ажил':'Анх удаа'}</span>`:''}${!(r.cr||[]).length && !r.nr && !r.nn ? '<span class="ad">⚠+</span>' : ''}</button></div>`).join('')}</div>`;
+  const blk = `<div class="mblock" data-mblock="1">${meetRows(MROWS).slice(0, MROWS).map((r, i) => `<div class="mrow"><button class="mmeta" data-mrow="${i}" title="CRM тэмдэг, ажлын шинж">${(r.cr||[]).map(c => `<img src="cr/${c}.png" alt="" title="${esc(crName(c))}">`).join('')}${r.nr?`<span class="tg nr">${big?'Байнга хийгддэггүй':'Байнга бус'}</span>`:''}${r.nn?`<span class="tg nn">${big?'Өмнө нь хийгдээгүй':'Анх удаа'}</span>`:''}${!(r.cr||[]).length && !r.nr && !r.nn ? '<span class="ad">⚠+</span>' : ''}</button></div>`).join('')}</div>`;
+  return big ? `<div class="mfit" style="--ar:${meetAR()}">${blk}</div>` : blk;
 }
 let mInks = [];
 function mountMeetInks(){
   mInks.forEach(i => i.destroy()); mInks = [];
-  document.querySelectorAll('[data-mink]').forEach(el => { const i = +el.dataset.mink; mInks.push(new Ink(el, () => meetRows(i+1)[i].ink, true, 'meet')); });
+  document.querySelectorAll('[data-mblock]').forEach(el => {
+    if(!el.closest('.mfit')){ const r = el.getBoundingClientRect(); if(r.width > 50 && r.height > 50) localStorage.setItem('lif:mar', (r.width / r.height).toFixed(3)); }
+    mInks.push(new Ink(el, () => (curWeek().meeting.mink = curWeek().meeting.mink || []), true, 'meet'));
+  });
 }
 function openMeetRow(i){
   const r = meetRows(i+1)[i], sel = new Set(r.cr || []);
@@ -1072,10 +1076,10 @@ function openMeetRow(i){
     <div class="mflags"><label><input type="checkbox" id="mfNr" ${r.nr?'checked':''}> Байнга хийгддэггүй ажил</label><label><input type="checkbox" id="mfNn" ${r.nn?'checked':''}> Өмнө нь хийгдэж байгаагүй ажил</label></div>
     <div class="note" style="margin-bottom:.4rem">Critical Risk (CRM) — олныг сонгож болно</div>
     <div class="crgrid" id="mcr">${CRISKS.map(([id, nm]) => `<button type="button" class="cri ${sel.has(id)?'on':''}" data-mcri="${id}"><img src="cr/${id}.png" alt=""><span>${esc(nm)}</span></button>`).join('')}</div>
-    <div class="mf"><button class="btn danger" id="mrClr">Мөрийг цэвэрлэх</button><span style="flex:1"></span><button class="btn pri" id="mrOk">Хадгалах</button></div>`);
+    <div class="mf"><button class="btn danger" id="mrClr">Тэмдгийг арилгах</button><span style="flex:1"></span><button class="btn pri" id="mrOk">Хадгалах</button></div>`);
   $('#mcr').onclick = ev => { const b = ev.target.closest('[data-mcri]'); if(!b) return; const id = b.dataset.mcri; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); };
   $('#mrOk').onclick = () => { r.cr = CRISKS.map(c => c[0]).filter(id => sel.has(id)); r.nr = $('#mfNr').checked; r.nn = $('#mfNn').checked; closeModal(); commit(wkey()); };
-  $('#mrClr').onclick = () => { if(!confirm('Энэ мөрийн бичиг, тэмдгийг арилгах уу?')) return; Object.assign(r, { ink:[], cr:[], nr:false, nn:false }); closeModal(); commit(wkey()); };
+  $('#mrClr').onclick = () => { if(!confirm('Энэ мөрийн тэмдэг, шинжийг арилгах уу?')) return; Object.assign(r, { cr:[], nr:false, nn:false }); closeModal(); commit(wkey()); };
 }
 function risksHTML(compact){
   const rs = (peek(SK('risks'), ()=>({list:[]})).list || []);
@@ -1110,7 +1114,7 @@ function renderZoom(){
   el.innerHTML = `<div class="zh"><h2>${T.t}</h2><span class="sp"></span>
     ${img ? `<button class="btn" data-zs="-1">−</button><span class="zpct">${Math.round(S.zs*100)}%</span><button class="btn" data-zs="1">+</button><button class="btn" data-zs="0">⟲</button>` : ''}
     ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>` : ''}
-    ${S.edit && k === 'meet' ? ['#1d1d1b','#dc2626','#2563eb'].map(c => `<button class="pen ${S.pen.mode==='pen'&&S.pen.color===c?'sel':''}" style="background:${c}" data-pen="${c}" aria-label="Үзэг"></button>`).join('') + `<button class="btn ${S.pen.mode==='erase'?'on':''}" data-erase="1">⌫ Арилгагч</button>` : ''}
+    ${S.edit && k === 'meet' ? ['#1d1d1b','#dc2626','#2563eb'].map(c => `<button class="pen ${S.pen.mode==='pen'&&S.pen.color===c?'sel':''}" style="background:${c}" data-pen="${c}" aria-label="Үзэг"></button>`).join('') + `<button class="btn ${S.pen.mode==='erase'?'on':''}" data-erase="1">⌫ Арилгагч</button><button class="btn" data-undo="meet">↶ Буцаах</button>` : ''}
     ${S.edit && k !== 'safe' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
     <button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
     <div class="zb ${img?'hasimg':''}">${(() => { if(k === 'sched') return ''; const side = topBody(k, true).replace(/<img class="imgbox tpimg"[^>]*>/, '').trim();
@@ -1373,7 +1377,7 @@ function viewMeet(){
       <div class="fld"><label>Өндөр эрсдэлтэй ажлын төлөвлөгөө / тэмдэглэл (7 хоног)</label><textarea class="inp" rows="6" data-wtext="meet" ${S.edit?'':'readonly'}>${esc(m.text||'')}</textarea></div>
       <div style="height:14rem">${m.img ? `<img class="imgbox" src="${m.img}" alt="">` : '<div class="empty"><div><b>Зураг оруулаагүй</b></div></div>'}</div>
       ${S.edit?`<div class="bar" style="margin-top:.5rem"><button class="btn" data-wimg="meet">Зураг оруулах</button>${m.img?'<button class="btn danger" data-wimgrm="meet">Устгах</button>':''}</div>`:''}`, {cls:'full'})}
-    ${panel('', 'Өндөр эрсдэлтэй ажил — гараар бичих', inkTools() + `<div class="mbig">${meetRowsHTML(true)}</div>` + ((m.ink||[]).length ? `<div class="note" style="margin-top:.6rem">Хуучин тэмдэглэл</div><div class="inkwrap" id="inkMeet" style="height:14rem"></div>` : ''), {cls:'full'})}</div>`;
+    ${panel('', 'Өндөр эрсдэлтэй ажил — гараар бичих', inkTools() + `<div class="mbig" style="height:calc(100% - 3.6rem)">${meetRowsHTML(true)}</div>` + ((m.ink||[]).length ? `<div class="note" style="margin-top:.6rem">Хуучин тэмдэглэл</div><div class="inkwrap" id="inkMeet" style="height:14rem"></div>` : ''), {cls:'full'})}</div>`;
 }
 // Field Map-д pin тавих төрлүүд (Coach / Trainee хасагдсан)
 const pinTypes = () => typesFor().filter(t => t.code !== 'CP' && t.code !== 'TP');
@@ -1527,7 +1531,7 @@ class Ink{
   pt(e){ const r = this.el.getBoundingClientRect(); return [ +( (e.clientX-r.left)/r.width ).toFixed(4), +( (e.clientY-r.top)/r.height ).toFixed(4) ]; }
   stroke(s){
     const c = this.ctx, p = s.p; if(!p.length) return;
-    c.strokeStyle = s.c; c.fillStyle = s.c; c.lineWidth = Math.max(1, s.w * this.w); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = s.c; c.fillStyle = s.c; c.lineWidth = this.kind === 'meet' && this.el.dataset.mblock ? Math.max(1.6, this.w / 450) : Math.max(1, s.w * this.w); c.lineCap = 'round'; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(p[0][0]*this.w, p[0][1]*this.h);
     if(p.length === 1){ c.arc(p[0][0]*this.w, p[0][1]*this.h, c.lineWidth/2, 0, 7); c.fill(); return; }
     for(let i=1;i<p.length-1;i++){ const mx = (p[i][0]+p[i+1][0])/2*this.w, my = (p[i][1]+p[i+1][1])/2*this.h; c.quadraticCurveTo(p[i][0]*this.w, p[i][1]*this.h, mx, my); }
@@ -1537,7 +1541,7 @@ class Ink{
   onDown(e){
     if(!S.edit || S.role === 'viewer') return;
     if(isLocked(this.kind === 'map' ? ymd(new Date()) : weekEnd())){ toast('🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); return; }
-    if(e.target.closest('.mk,.pin')) return;
+    if(e.target.closest('.mk,.pin,.mmeta')) return;
     const p = this.pt(e);
     if(this.kind === 'map'){ placePin(p[0], p[1]); return; }
     if(S.pen.mode === 'erase'){ this.eraseAt(p); return; }
@@ -1959,7 +1963,7 @@ async function exportReport(per, shSel){
         }
         if(days.some(x => inR(ymd(x)))){
           (w.map?.markers || []).forEach(mk => { if(mk.name && (!mk.date || inR(mk.date))){ rowsPin.push([mk.date || '', SN[sh], mk.c, tn(mk.c), mk.name]); P(mk.name).pins++; } });
-          (w.meeting?.rows || []).forEach((r, i) => { if(r.ink?.length || r.cr?.length || r.nr || r.nn) rowsMeet.push([`${m[1]}-W${m[2]}`, SN[sh], `Мөр ${i+1}`, (r.cr||[]).map(crName).join(', '), r.nr ? 'Тийм' : '', r.nn ? 'Тийм' : '']); });
+          (w.meeting?.rows || []).forEach((r, i) => { if(r.cr?.length || r.nr || r.nn) rowsMeet.push([`${m[1]}-W${m[2]}`, SN[sh], `Мөр ${i+1}`, (r.cr||[]).map(crName).join(', '), r.nr ? 'Тийм' : '', r.nn ? 'Тийм' : '']); });
           if((w.meeting?.people || []).length || w.meeting?.text) rowsMeet.push([`${m[1]}-W${m[2]}`, SN[sh], 'Тэмдэглэл', (w.meeting.people||[]).join(', '), w.meeting.text || '', '']);
           if(Array.isArray(w.leaders) && w.leaders.length) rowsLead.push([`${m[1]}-W${m[2]}`, SN[sh], w.leaders.join(', ')]); // хуучин (7 хоногоор)
         }
@@ -2112,9 +2116,9 @@ document.addEventListener('click', e => {
     if(d.undo==='map'){ // сүүлд нэмсэн зураас эсвэл тэмдэг
       const lastInk = o.ink.length, lastMk = o.markers.length;
       if(S.pen.mode==='marker' && lastMk) o.markers.pop(); else if(lastInk) o.ink.pop(); else if(lastMk) o.markers.pop();
-    } else o.ink.pop();
+    } else ((o.mink||[]).length ? o.mink : o.ink).pop();
     commit(wkey()); return; }
-  if(d.clear){ if(!confirm('Энэ долоо хоногийн бүх зураас'+(d.clear==='map'?', тэмдэг':'')+'-ийг арилгах уу?')) return; const w = curWeek(); if(d.clear==='map'){ w.map.ink=[]; w.map.markers=[]; } else w.meeting.ink=[]; commit(wkey()); return; }
+  if(d.clear){ if(!confirm('Энэ долоо хоногийн бүх зураас'+(d.clear==='map'?', тэмдэг':'')+'-ийг арилгах уу?')) return; const w = curWeek(); if(d.clear==='map'){ w.map.ink=[]; w.map.markers=[]; } else { w.meeting.ink=[]; w.meeting.mink=[]; } commit(wkey()); return; }
   if(d.mk !== undefined){}
   if(d.upimg){ pickImage((url, ar) => { const g = getDoc(d.upimg, ()=>({})); g.img = url; if(d.upimg === 'mapbg'){ g.ar = ar; const w = curWeek(); if(w.map) w.map.v = 2; } commit(d.upimg); toast('Зураг хадгаллаа'); }); return; }
   if(d.rmimg){ if(!confirm('Зургийг устгах уу?')) return; getDoc(d.rmimg, ()=>({})).img = null; commit(d.rmimg); return; }
