@@ -1049,8 +1049,8 @@ function peopleListHTML(limit){
   // Энэ 7 хоногт од авсан хүмүүс — хамгийн их одтой нь дээрээ
   ps = ps.map(p => ({...p, si:starInfo(p.name)})).filter(p => p.si.n > 0).sort((a,b) => b.si.n - a.si.n || (b.si.today - a.si.today) || a.name.localeCompare(b.name));
   if(limit) ps = ps.slice(0, limit);
-  const add = S.edit ? `<button class="btn y staradd" data-staradd="1">★ Од өгөх — хүн сонгох</button>` : '';
-  if(!ps.length) return add + `<div class="empty" style="height:auto;padding:1rem"><div><b>Энэ 7 хоногт од өгөөгүй байна</b>${S.edit ? '“★ Од өгөх” дарж хүнээ сонгоно' : ''}</div></div>`;
+  const add = S.edit ? `<button class="btn y staradd" data-staradd="1">★ Онцлох ярилцлага сонгох</button>` : '';
+  if(!ps.length) return add + `<div class="empty" style="height:auto;padding:1rem"><div><b>Энэ 7 хоногт од өгөөгүй байна</b>${S.edit ? '“★ Онцлох ярилцлага сонгох” дарж хүнээ сонгоно' : ''}</div></div>`;
   return add + `<div class="plist">${ps.map(p => `<div class="prow">${avatar(p,'sm')}<div class="i"><b>${esc(p.name)}</b><small>${esc(p.role||p.dept)}</small></div><span class="scnt ${p.si.n?'':'z'}" title="Энэ 7 хоногт авсан од">★ ${p.si.n}</span><button class="star ${p.si.today?'on':''}" data-star="${esc(p.name)}" aria-label="Онцлох ярилцлага хийсэн">★</button></div>`).join('')}</div>`;
 }
 
@@ -2086,7 +2086,7 @@ document.addEventListener('click', e => {
     if(Object.values(g).some(arr => arr && arr[n-1] && arr[n-1].name)){ toast('Сүүлийн мөрөнд нэр байна — эхлээд цэвэрлэнэ үү', true); return; }
     Object.values(g).forEach(arr => { if(arr) arr.length = Math.min(arr.length, n-1); }); w.rows = w.rows||{}; w.rows[d.rowdel] = n-1; commit(wkey()); return; }
   if(d.star){ addStar(d.star); return; }
-  if(d.staradd){ pickPerson({ title:`★ Онцлох ярилцлага — ${ymd(S.date)} од өгөх`, onPick:n => { if(starInfo(n).today) toast(`${n} — энэ өдөр од авсан байна`, true); else addStar(n); } }); return; }
+  if(d.staradd){ pickPerson({ title:`★ Онцлох ярилцлага сонгох — ${ymd(S.date)}`, onPick:n => { if(starInfo(n).today) toast(`${n} — энэ өдөр од авсан байна`, true); else addStar(n); } }); return; }
   if(d.sarch){ starArchive(); return; }
   if(d.sweek){ S.date = weekStartDate(parseYmd(d.sweek)); closeModal(); render(); return; }
   if(d.unstar){ const sd = getDoc(SK('stars'), ()=>({log:[]})); sd.log = sd.log.filter(x => x.id !== d.unstar); hideStarPop(); commit(SK('stars')); toast('Одыг буцаалаа'); return; }
