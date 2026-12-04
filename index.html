@@ -42,6 +42,7 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs button .n{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:#3b3a35;color:var(--y);font-size:.85rem;margin-right:.4rem}
 .tabs button.on{background:var(--y);color:var(--ink)}
 .tabs button.on .n{background:var(--ink)}
+.staradd{width:100%;justify-content:center;margin-bottom:.4rem;font-size:1.05rem;padding:.6rem}
 body.r-maxhub .tabs{visibility:hidden}
 body.r-maxhub #sync,body.r-maxhub #btnSave,body.r-maxhub #btnReport{display:none!important}
 .tbtn{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem .9rem;border-radius:.5rem;background:#34332e;color:#fff;font-weight:600;font-size:.98rem;white-space:nowrap}
@@ -939,7 +940,7 @@ function ctxDate(d){
   if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
   if(d.cal) return `${monthKey(S.date)}-${pad(+d.day)}`;
   if(d.pinfo) return ((curWeek().map.markers||[]).find(m => m.id === d.pinfo) || {}).date || ymd(S.date);
-  if(d.star || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
+  if(d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
   return weekEnd();
 }
 const VIEW_KEYS = ['pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
@@ -1045,9 +1046,12 @@ function peopleListHTML(limit){
   let ps = fl.length ? fl : allPeople();
   if(!fl.length && S.edit) return `<div class="empty"><div><b>Онцлох жагсаалт оруулаагүй</b>Excel файлаас оруулна<br><button class="btn y" data-featimp="1" style="margin-top:.6rem">⬆ Excel оруулах</button></div></div>`;
   if(!ps.length) return `<div class="empty"><div><b>Ажилтны жагсаалт хоосон</b>Нэвтэрмэгц сургалтын системээс автоматаар татагдана, эсвэл Тохиргоо → нэмэлт хүн.</div></div>`;
-  ps = ps.map(p => ({...p, si:starInfo(p.name)})).sort((a,b) => a.name.localeCompare(b.name));
+  // Энэ 7 хоногт од авсан хүмүүс — хамгийн их одтой нь дээрээ
+  ps = ps.map(p => ({...p, si:starInfo(p.name)})).filter(p => p.si.n > 0).sort((a,b) => b.si.n - a.si.n || (b.si.today - a.si.today) || a.name.localeCompare(b.name));
   if(limit) ps = ps.slice(0, limit);
-  return `<div class="plist">${ps.map(p => `<div class="prow">${avatar(p,'sm')}<div class="i"><b>${esc(p.name)}</b><small>${esc(p.role||p.dept)}</small></div><span class="scnt ${p.si.n?'':'z'}" title="Энэ 7 хоногт авсан од">★ ${p.si.n}</span><button class="star ${p.si.today?'on':''}" data-star="${esc(p.name)}" aria-label="Онцлох ярилцлага хийсэн">★</button></div>`).join('')}</div>`;
+  const add = S.edit ? `<button class="btn y staradd" data-staradd="1">★ Од өгөх — хүн сонгох</button>` : '';
+  if(!ps.length) return add + `<div class="empty" style="height:auto;padding:1rem"><div><b>Энэ 7 хоногт од өгөөгүй байна</b>${S.edit ? '“★ Од өгөх” дарж хүнээ сонгоно' : ''}</div></div>`;
+  return add + `<div class="plist">${ps.map(p => `<div class="prow">${avatar(p,'sm')}<div class="i"><b>${esc(p.name)}</b><small>${esc(p.role||p.dept)}</small></div><span class="scnt ${p.si.n?'':'z'}" title="Энэ 7 хоногт авсан од">★ ${p.si.n}</span><button class="star ${p.si.today?'on':''}" data-star="${esc(p.name)}" aria-label="Онцлох ярилцлага хийсэн">★</button></div>`).join('')}</div>`;
 }
 
 function meetingPeopleHTML(big){
@@ -1187,7 +1191,7 @@ function viewDash(){
       ${panel('','Өндөр эрсдэлтэй ажлын төлөвлөгөө', topBody('meet'), {head:'meet', cls:'tp', right:topBtns('meet')})}
       ${panel('','SI Хуваарь', topBody('risk'), {head:'risk', cls:'tp', right:topBtns('risk')})}
     </div>
-    <div class="d-feat">${panel('★', `Онцлох ярилцлага${featDoc().list?.length ? ' · '+featDoc().list.length+' хүн' : ''}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}</div>
+    <div class="d-feat">${panel('★', `Онцлох ярилцлага${(() => { const n = featuredPeople().filter(p => starInfo(p.name).n > 0).length; return n ? ' · '+n+' хүн' : ''; })()}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}</div>
     <div class="d-grid">${panel('','Үндсэн хуваарь', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
       ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map'})}
@@ -2082,6 +2086,7 @@ document.addEventListener('click', e => {
     if(Object.values(g).some(arr => arr && arr[n-1] && arr[n-1].name)){ toast('Сүүлийн мөрөнд нэр байна — эхлээд цэвэрлэнэ үү', true); return; }
     Object.values(g).forEach(arr => { if(arr) arr.length = Math.min(arr.length, n-1); }); w.rows = w.rows||{}; w.rows[d.rowdel] = n-1; commit(wkey()); return; }
   if(d.star){ addStar(d.star); return; }
+  if(d.staradd){ pickPerson({ title:`★ Онцлох ярилцлага — ${ymd(S.date)} од өгөх`, onPick:n => { if(starInfo(n).today) toast(`${n} — энэ өдөр од авсан байна`, true); else addStar(n); } }); return; }
   if(d.sarch){ starArchive(); return; }
   if(d.sweek){ S.date = weekStartDate(parseYmd(d.sweek)); closeModal(); render(); return; }
   if(d.unstar){ const sd = getDoc(SK('stars'), ()=>({log:[]})); sd.log = sd.log.filter(x => x.id !== d.unstar); hideStarPop(); commit(SK('stars')); toast('Одыг буцаалаа'); return; }
