@@ -1092,7 +1092,7 @@ function risksHTML(compact){
 
 // Дээд 3 самбар (Хуваарь / Хурал / Эрсдэл): зураг оруулах + бүтэн дэлгэцээр томруулах
 const TOPS = { sched:{ n:'', t:'Чухалчлах сэдэв' }, meet:{ n:'', t:'Өндөр эрсдэлтэй ажлын төлөвлөгөө' }, risk:{ n:'', t:'SI Хуваарь' }, safe:{ n:'🛡', t:'Safeday' }, act:{ n:'⚡', t:'Action' } };
-const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? curWeek().meeting.img : peek('riskimg', ()=>({})).img;
+const topImg = k => k === 'safe' ? null : k === 'sched' ? peek('schedule', ()=>({})).img : k === 'meet' ? null : peek('riskimg', ()=>({})).img;
 function topBtns(k){ return `<button class="more" data-zoom="${k}" title="Томруулах — зураг оруулах, солих">⛶</button>`; }
 function topBody(k, big){
   if(k === 'safe') return safeHTML(big);
@@ -1115,7 +1115,7 @@ function renderZoom(){
     ${img ? `<button class="btn" data-zs="-1">−</button><span class="zpct">${Math.round(S.zs*100)}%</span><button class="btn" data-zs="1">+</button><button class="btn" data-zs="0">⟲</button>` : ''}
     ${S.edit && k === 'safe' ? `<button class="btn y" data-safeimp="1">⬆ Excel оруулах</button>` : ''}
     ${S.edit && k === 'meet' ? ['#1d1d1b','#dc2626','#2563eb'].map(c => `<button class="pen ${S.pen.mode==='pen'&&S.pen.color===c?'sel':''}" style="background:${c}" data-pen="${c}" aria-label="Үзэг"></button>`).join('') + `<button class="btn ${S.pen.mode==='erase'?'on':''}" data-erase="1">⌫ Арилгагч</button><button class="btn" data-undo="meet">↶ Буцаах</button>` : ''}
-    ${S.edit && k !== 'safe' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
+    ${S.edit && k !== 'safe' && k !== 'meet' ? `<button class="btn" data-tupl="${k}">📷 Зураг ${img?'солих':'оруулах'}</button>${img?`<button class="btn danger" data-tuplrm="${k}">Зураг устгах</button>`:''}` : ''}
     <button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
     <div class="zb ${img?'hasimg':''}">${(() => { if(k === 'sched') return ''; const side = topBody(k, true).replace(/<img class="imgbox tpimg"[^>]*>/, '').trim();
       // зурагтай үед хажуугийн хэсэг хоосон бол харуулахгүй — зураг бүтэн өргөнөөр
@@ -1374,9 +1374,7 @@ function viewGrid(){
 function viewMeet(){
   const m = curWeek().meeting;
   return `<div class="two" style="grid-template-columns:1fr 2fr">${panel('','Өндөр эрсдэлтэй ажлын төлөвлөгөө', meetingPeopleHTML(true) + `<p class="note">Энэ долоо хоногт хурал / ярилцлага хийх хүмүүс. “+” дарж жагсаалтаас нэмнэ.</p>
-      <div class="fld"><label>Өндөр эрсдэлтэй ажлын төлөвлөгөө / тэмдэглэл (7 хоног)</label><textarea class="inp" rows="6" data-wtext="meet" ${S.edit?'':'readonly'}>${esc(m.text||'')}</textarea></div>
-      <div style="height:14rem">${m.img ? `<img class="imgbox" src="${m.img}" alt="">` : '<div class="empty"><div><b>Зураг оруулаагүй</b></div></div>'}</div>
-      ${S.edit?`<div class="bar" style="margin-top:.5rem"><button class="btn" data-wimg="meet">Зураг оруулах</button>${m.img?'<button class="btn danger" data-wimgrm="meet">Устгах</button>':''}</div>`:''}`, {cls:'full'})}
+      <div class="fld"><label>Өндөр эрсдэлтэй ажлын төлөвлөгөө / тэмдэглэл (7 хоног)</label><textarea class="inp" rows="6" data-wtext="meet" ${S.edit?'':'readonly'}>${esc(m.text||'')}</textarea></div>`, {cls:'full'})}
     ${panel('', 'Өндөр эрсдэлтэй ажил — гараар бичих', inkTools() + `<div class="mbig" style="height:calc(100% - 3.6rem)">${meetRowsHTML(true)}</div>` + ((m.ink||[]).length ? `<div class="note" style="margin-top:.6rem">Хуучин тэмдэглэл</div><div class="inkwrap" id="inkMeet" style="height:14rem"></div>` : ''), {cls:'full'})}</div>`;
 }
 // Field Map-д pin тавих төрлүүд (Coach / Trainee хасагдсан)
