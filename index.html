@@ -2178,7 +2178,7 @@ document.addEventListener('click', e => {
   if(d.actadd){ actModal(); return; }
   if(d.act){ if(!S.edit){ toast('“✎ Засах” горимд засна'); return; } actModal(d.act); return; }
   if(d.zoom){ openZoom(d.zoom); return; }
-  if(d.zclose){ if(S.zoom === 'map'){ S.mz = 1; S.zoom = null; render(); return; } S.pen.mode = 'pen'; S.zoom = null; renderZoom(); return; }
+  if(d.zclose){ if(S.zoom === 'map'){ S.mz = 1; S.zoom = null; render(); return; } S.pen.mode = 'pen'; S.zoom = null; renderZoom(); mInks = mInks.filter(i => i.el.isConnected); mInks.forEach(i => i.draw()); return; }
   if(d.zs !== undefined){ S.zs = d.zs === '0' ? 1 : Math.max(1, Math.min(4, S.zs + (+d.zs) * 0.5)); renderZoom(); return; }
   if(d.tupl){ pickImage(url => { if(d.tupl === 'meet'){ curWeek().meeting.img = url; commit(wkey()); } else { const key = d.tupl === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = url; commit(key); } toast('Зураг хадгаллаа'); }); return; }
   if(d.tuplrm){ if(!confirm('Зургийг устгах уу?')) return; if(d.tuplrm === 'meet'){ curWeek().meeting.img = null; commit(wkey()); } else { const key = d.tuplrm === 'sched' ? 'schedule' : 'riskimg'; getDoc(key, ()=>({})).img = null; commit(key); } return; }
@@ -2321,7 +2321,7 @@ $('#restoreFile').onchange = e => {
     queuePush(); render(); toast('Сэргээлээ'); } catch(err){ toast('Буруу backup файл', true); } };
   rd.readAsText(f); e.target.value = '';
 };
-document.addEventListener('keydown', e => { if(e.key==='Escape'){ if($('#modal').classList.contains('open')) closeModal(); else if(S.zoom){ S.zoom = null; renderZoom(); } } });
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ if($('#modal').classList.contains('open')) closeModal(); else if(S.zoom){ const wasMap = S.zoom === 'map'; S.zoom = null; S.pen.mode = 'pen'; if(wasMap){ S.mz = 1; render(); } else { renderZoom(); mInks = mInks.filter(i => i.el.isConnected); mInks.forEach(i => i.draw()); } } } });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if((h === 'day' || h === 'night') && h !== S.shift){ S.shift = h; localStorage.setItem('lif:shift', h); render(); } });
 document.addEventListener('pointerdown', e => { if(e.target.id === 'starpop') hideStarPop(); });
 // шөнө дунд өдөр солигдоход шинэчлэх
