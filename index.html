@@ -1641,7 +1641,10 @@ class Ink{
 }
 
 /* ================= modal / picker ================= */
-function openModal(html, cls=''){ const m = $('#modal'); m.innerHTML = `<div class="mbox ${cls}">${html}</div>`; m.classList.add('open'); }
+let modalAt = 0;
+function openModal(html, cls=''){ const m = $('#modal'); m.innerHTML = `<div class="mbox ${cls}">${html}</div>`; m.classList.add('open'); modalAt = Date.now(); }
+// Цонх нээгдсэн даруйд (газрын зураг дээр дарсан тэр л хүрэлт) доторх товч санамсаргүй дарагдахаас сэргийлнэ
+['click','pointerdown','pointerup'].forEach(ev => document.addEventListener(ev, e => { if(Date.now() - modalAt < 600 && e.target.closest && e.target.closest('#modal')){ e.stopPropagation(); e.preventDefault(); } }, true));
 function closeModal(){ const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; if(S.needRender) render(); }
 $('#modal').addEventListener('pointerdown', e => { if(e.target.id === 'modal') closeModal(); });
 
