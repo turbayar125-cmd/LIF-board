@@ -157,7 +157,7 @@ body.night .leaders{background:linear-gradient(100deg,#0b2340 0 9.5rem,var(--car
 .eg2 col.ckc{width:2.3rem}
 .eg2 th{position:sticky;top:0;z-index:2;background:#fbf8ef;font-size:.95rem;padding:.4rem .3rem;border:1px solid var(--line2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eg2 th small{font-weight:600;color:var(--mut);font-size:.72rem}
-.eg2 th.today{background:var(--y)} .eg2 th.today small{color:var(--ink)}
+.eg2 th.today{background:var(--y)} .eg2 th[data-selday]{cursor:pointer} .eg2 th.seld{box-shadow:inset 0 0 0 3px var(--ink);background:var(--y3)} .eg2 th.today small{color:var(--ink)}
 .eg2 tr.band td{background:#f6f1e1;text-align:center;font-weight:800;font-size:.92rem;padding:.22rem .4rem;border:1px solid var(--line2);position:relative}
 .eg2 tr.band .code{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;border-radius:.3rem;padding:.05rem .35rem;margin-right:.45rem;vertical-align:.08rem}
 .rowadd{position:relative;float:right;font-size:.75rem;font-weight:700;padding:.1rem .5rem;border-radius:.3rem;background:#fff;border:1px solid var(--line2);margin-left:.3rem}
@@ -892,6 +892,7 @@ function allPeople(){
 }
 function personByName(n){ const all = allPeople(); return all.find(p => p.name === n) || matchPerson(n, all); }
 const photoOf = n => (peek('photos', () => ({})).map || {})[normName(n)] || '';
+const withPhoto = p => (p && !p.photo && p.name && photoOf(p.name)) ? {...p, photo:photoOf(p.name)} : p;
 function avatar(p, cls=''){
   if(p && !p.photo && p.name){ const ph = photoOf(p.name); if(ph) p = {...p, photo:ph}; }
   if(p?.photo) return `<img class="av ${cls}" src="${esc(p.photo)}" alt="" loading="lazy">`;
@@ -966,7 +967,7 @@ function ctxDate(d){
   if(d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
   return weekEnd();
 }
-const VIEW_KEYS = ['mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
+const VIEW_KEYS = ['selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
 function roleBlocks(d, el){
   if(S.role === 'admin') return false;
   const keys = Object.keys(d).filter(k => !['tab','shift','close'].includes(k));
@@ -1030,12 +1031,12 @@ function gridHTML(){
   const selI = wd.findIndex(d => ymd(d) === ymd(S.date)), IX = isMobile() ? [selI] : wd.map((_,i) => i), ds = IX.map(i => wd[i]), CS = ds.length * 2;
   const DEN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   let h = `<table class="eg2"><colgroup>${ds.map(()=>'<col><col class="ckc">').join('')}</colgroup><thead><tr>`;
-  h += ds.map(d => `<th colspan="2" class="${ymd(d)===today?'today':''}">${DOWL[d.getDay()]} <small>${S.tab==='dash'?'':DEN[d.getDay()]+' · '}${d.getMonth()+1}/${d.getDate()}</small></th>`).join('');
+  h += ds.map(d => `<th colspan="2" data-selday="${ymd(d)}" title="Энэ өдрийг сонгох" class="${ymd(d)===today?'today':''} ${ymd(d)===ymd(S.date)&&ymd(d)!==today?'seld':''}">${DOWL[d.getDay()]} <small>${S.tab==='dash'?'':DEN[d.getDay()]+' · '}${d.getMonth()+1}/${d.getDate()}</small></th>`).join('');
   h += '</tr></thead><tbody>';
   const TT = typesFor();
   const cellHTML = (t, day, r, e, td, span) => {
     const ref = `${esc(t.code)}|${day}|${r}`; if(e && e.name) slotSt(e);
-    const pp = e && e.name ? personByName(e.name) : null;
+    const pp = e && e.name ? withPhoto(personByName(e.name) || { name:e.name }) : null;
     return `<td class="nm${td}" ${span?`colspan="${span}"`:''}><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${e.gh?`<span class="ghc" title="Ногоон малгайтан: ${esc(e.gh)}">🟢 ${esc(firstName(e.gh))}</span>`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt" title="Тэмдэглэлтэй">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button></td>`
       + `<td class="ck${td}"><button class="ckb ${e?.a||''}" data-ck="${ref}|a" aria-label="1-р тэмдэглэгээ">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b" aria-label="2-р тэмдэглэгээ">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></td>`;
   };
@@ -1045,7 +1046,7 @@ function gridHTML(){
       // дараалсан 7 хоногийн төрлүүдийг нэг мөрөнд зэрэгцүүлнэ (2 хүртэл)
       const grp = [t]; if(TT[ti+1]?.freq === 'week'){ grp.push(TT[ti+1]); ti++; }
       h += `<tr class="band"><td colspan="${CS}" class="wkband"><div class="wkgrid">${grp.map(g => `<div style="border-top:2px solid ${esc(g.color)}">${esc(g.name)} <small class="wk1">7 хоногт 1</small></div>`).join('')}</div></td></tr>`;
-      h += `<tr class="slot"><td colspan="${CS}" class="wkrow"><div class="wkgrid">${grp.map(g => { const e = (((w.grid[g.code]||{}).w)||[])[0], ref = `${esc(g.code)}|w|0`; if(e && e.name) slotSt(e); const pp = e && e.name ? personByName(e.name) : null;
+      h += `<tr class="slot"><td colspan="${CS}" class="wkrow"><div class="wkgrid">${grp.map(g => { const e = (((w.grid[g.code]||{}).w)||[])[0], ref = `${esc(g.code)}|w|0`; if(e && e.name) slotSt(e); const pp = e && e.name ? withPhoto(personByName(e.name) || { name:e.name }) : null;
         return `<div class="wkc"><button class="slotb ${e&&e.name?'':'blank'}" data-slot="${ref}">${e && e.name ? `${e.risk?`<img class="cric" src="cr/${e.risk}.png" alt="" title="${esc(crName(e.risk))}">`:''}${e.gh?`<span class="ghc" title="Ногоон малгайтан: ${esc(e.gh)}">🟢 ${esc(firstName(e.gh))}</span>`:''}${pp?.photo?`<img class="av sm" src="${esc(pp.photo)}" alt="">`:''}<span class="tx" title="${esc(e.name)}">${esc(sn(e.name))}</span>${e.note?'<span class="nt">✎</span>':''}` : (S.edit?'<span class="plus">+</span>':'')}</button><div class="ckw"><button class="ckb ${e?.a||''}" data-ck="${ref}|a">${e?.a==='ok'?'✓':e?.a==='miss'?'✗':''}</button><button class="ckb ${e?.b||''}" data-ck="${ref}|b">${e?.b==='ok'?'✓':e?.b==='miss'?'✗':''}</button></div></div>`; }).join('')}</div></td></tr>`;
       continue;
     }
@@ -2140,7 +2141,7 @@ function loginModal(){
 
 /* ================= events ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-tab],[data-wladd]'); if(!t) return;
+  const t = e.target.closest('button,[data-tab],[data-wladd],[data-selday]'); if(!t) return;
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
@@ -2164,6 +2165,7 @@ document.addEventListener('click', e => {
   if(d.star){ addStar(d.star); return; }
   if(d.staradd){ pickPerson({ title:`★ Онцлох ярилцлага сонгох — ${ymd(S.date)}`, onPick:n => { if(starInfo(n).today) toast(`${n} — энэ өдөр од авсан байна`, true); else addStar(n); } }); return; }
   if(d.sarch){ starArchive(); return; }
+  if(d.selday){ S.date = parseYmd(d.selday); render(); return; }
   if(d.sweek){ S.date = weekStartDate(parseYmd(d.sweek)); closeModal(); render(); return; }
   if(d.unstar){ const sd = getDoc(SK('stars'), ()=>({log:[]})); sd.log = sd.log.filter(x => x.id !== d.unstar); hideStarPop(); commit(SK('stars')); toast('Одыг буцаалаа'); return; }
   if(d.mrow !== undefined){ if(S.edit) openMeetRow(+d.mrow); return; }
@@ -2270,8 +2272,9 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => { if(e.target.id === 'pq'){ S.pq = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos,pos); } });
 
-$('#prevW').onclick = () => { S.date = addDays(S.date, -7); render(); };
-$('#nextW').onclick = () => { S.date = addDays(S.date, 7); render(); };
+const goWeek = n => { const d = addDays(S.date, n); S.date = weekDays(d).some(x => ymd(x) === ymd(new Date())) ? new Date() : d; render(); };
+$('#prevW').onclick = () => goWeek(-7);
+$('#nextW').onclick = () => goWeek(7);
 $('#todayB').onclick = () => { S.date = new Date(); render(); };
 $('#dateIn').onchange = e => { if(e.target.value){ S.date = parseYmd(e.target.value); render(); } };
 function setEdit(on){ S.edit = on; if(!on) S.gridDraw = false; localStorage.setItem('lif:edit', on?'1':'0'); render(); }
@@ -2331,7 +2334,7 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 document.addEventListener('pointerdown', e => { if(e.target.id === 'starpop') hideStarPop(); });
 // шөнө дунд өдөр солигдоход шинэчлэх
 let lastDay = ymd(new Date());
-setInterval(() => { const n = ymd(new Date()); if(n !== lastDay){ if(ymd(S.date) === lastDay) S.date = new Date(); lastDay = n; if(!S.drawing && !$('#modal').classList.contains('open')) render(); } }, 60000);
+setInterval(() => { const n = ymd(new Date()); if(n !== lastDay){ S.date = new Date(); lastDay = n; if(!S.drawing && !$('#modal').classList.contains('open')) render(); } }, 60000);
 
 
 /* ================= boot ================= */
