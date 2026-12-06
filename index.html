@@ -714,6 +714,7 @@ const S = {
   sync: 'local', dirty: new Set(), drawing: false, needRender: false,
   pen: { mode:'pen', color:'#1d1d1b', marker:'SI', inkFor:'' }
 };
+S.date = boardNow();
 
 /* ================= storage ================= */
 function loadLocal(){
@@ -1028,7 +1029,7 @@ function rowsFor(w, t){
 }
 const isMobile = () => matchMedia('(max-width:700px)').matches;
 function gridHTML(){
-  const st = settings(), w = curWeek(), wd = weekDays(S.date), today = ymd(new Date()), sn = shortNamer(w);
+  const st = settings(), w = curWeek(), wd = weekDays(S.date), today = ymd(boardNow()), sn = shortNamer(w);
   // Гар утсанд зөвхөн сонгосон өдрийн багана
   const selI = wd.findIndex(d => ymd(d) === ymd(S.date)), IX = isMobile() ? [selI] : wd.map((_,i) => i), ds = IX.map(i => wd[i]), CS = ds.length * 2;
   const DEN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -1468,6 +1469,12 @@ function inkTools(markers){
   </div>`;
 }
 const dkey = () => SK('day:' + ymd(S.date));
+// Самбарын "өнөөдөр": Өдрийн ээлж 16:35-аас хойш маргааш, Шөнийн ээлж 02:35 хүртэл өчигдөр
+function boardNow(sh){
+  sh = sh || (typeof S !== 'undefined' && S.shift) || 'day'; const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+  if(sh === 'night') return m < 2*60 + 35 ? addDays(n, -1) : n;
+  return m >= 16*60 + 35 ? addDays(n, 1) : n;
+}
 function viewRisk(){
   const dd = peek(dkey(), () => ({}));
   return `<div class="two" style="grid-template-columns:2fr 1fr">${panel('','SI Хуваарь', `<div class="fld"><label>Өдрийн мэдээлэл — ${S.date.getFullYear()}.${pad(S.date.getMonth()+1)}.${pad(S.date.getDate())} (${DOWL[S.date.getDay()]})</label><textarea class="inp" rows="4" data-dtext="risk" ${S.edit?'':'readonly'} placeholder="Өнөөдрийн критик эрсдэл, анхааруулга…">${esc(dd.risk||'')}</textarea></div><div class="grp">Эрсдэлийн бүртгэл</div>` + (S.edit ? `<form class="bar" id="riskForm">
@@ -2160,7 +2167,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-tab],[data-wladd],[data-selday]'); if(!t) return;
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
-  if(d.shift){ if(S.shift !== d.shift){ S.shift = d.shift; localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
+  if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
   if(d.mz !== undefined){ S.mz = d.mz === '0' ? 1 : Math.max(1, Math.min(4, (S.mz||1) + (+d.mz) * 0.5)); render(); return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
   if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? (S._why || 'Боломжгүй') : 'Танд зөвхөн харах эрх байна', S.role === 'maxhub'); return; }
@@ -2289,10 +2296,10 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => { if(e.target.id === 'pq'){ S.pq = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos,pos); } });
 
-const goWeek = n => { const d = addDays(S.date, n); S.date = weekDays(d).some(x => ymd(x) === ymd(new Date())) ? new Date() : d; render(); };
+const goWeek = n => { const d = addDays(S.date, n); S.date = weekDays(d).some(x => ymd(x) === ymd(boardNow())) ? boardNow() : d; render(); };
 $('#prevW').onclick = () => goWeek(-7);
 $('#nextW').onclick = () => goWeek(7);
-$('#todayB').onclick = () => { S.date = new Date(); render(); };
+$('#todayB').onclick = () => { S.date = boardNow(); render(); };
 $('#dateIn').onchange = e => { if(e.target.value){ S.date = parseYmd(e.target.value); render(); } };
 function setEdit(on){ S.edit = on; if(!on) S.gridDraw = false; localStorage.setItem('lif:edit', on?'1':'0'); render(); }
 $('#btnEdit').onclick = () => { if(S.role === 'viewer'){ toast('Танд зөвхөн харах эрх байна'); return; } setEdit(!S.edit); };
@@ -2350,8 +2357,9 @@ document.addEventListener('keydown', e => { if(e.key==='Escape'){ if($('#modal')
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if((h === 'day' || h === 'night') && h !== S.shift){ S.shift = h; localStorage.setItem('lif:shift', h); render(); } });
 document.addEventListener('pointerdown', e => { if(e.target.id === 'starpop') hideStarPop(); });
 // шөнө дунд өдөр солигдоход шинэчлэх
-let lastDay = ymd(new Date());
-setInterval(() => { const n = ymd(new Date()); if(n !== lastDay){ S.date = new Date(); lastDay = n; if(!S.drawing && !$('#modal').classList.contains('open')) render(); } }, 60000);
+// Хурлын дараа (Өдөр 16:35, Шөнө 02:35) самбар дараагийн өдөр рүү шилжинэ — чиглүүлэгч шинэ өдрийнх болно
+let lastDay = ymd(boardNow());
+setInterval(() => { const n = ymd(boardNow()); if(n !== lastDay){ S.date = boardNow(); lastDay = n; if(!S.drawing && !$('#modal').classList.contains('open')) render(); } }, 60000);
 
 
 /* ================= boot ================= */
