@@ -374,6 +374,7 @@ body.night .lchip .lcl{background:#0b2340}
 .tkroad::after{content:"";position:absolute;left:0;right:0;top:45%;height:2px;background:repeating-linear-gradient(90deg,#fff 0 2.2rem,transparent 2.2rem 4.4rem);animation:tkRoad 1.2s linear infinite}
 @keyframes tkRoad{to{background-position:-4.4rem 0}}
 .tktext{position:absolute;left:0;top:0;height:2.6rem;line-height:2.6rem;font-size:1.35rem!important;white-space:nowrap;display:flex;animation:tkScroll 60s linear infinite;font-weight:900;font-size:1.15rem;color:var(--y);letter-spacing:.01em;z-index:2}
+.tkedit{position:absolute;right:.4rem;top:.25rem;z-index:5;height:1.4rem;padding:0 .6rem;border-radius:.4rem;background:var(--y);color:var(--ink);font-weight:800;font-size:.8rem;border:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .ticker::before{content:"";position:absolute;left:0;right:0;top:0;height:1.9rem;background:var(--ink);z-index:1}
 .tktext span{padding-right:2rem}
 @keyframes tkScroll{to{transform:translateX(-50%)}}
@@ -965,7 +966,7 @@ function ctxDate(d){
   if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
   if(d.cal) return `${monthKey(S.date)}-${pad(+d.day)}`;
   if(d.pinfo) return ((curWeek().map.markers||[]).find(m => m.id === d.pinfo) || {}).date || ymd(S.date);
-  if(d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
+  if(d.tkedit || d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
   return weekEnd();
 }
 const VIEW_KEYS = ['selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
@@ -1514,7 +1515,7 @@ function viewSet(){
       <div class="row"><div class="fld" style="flex:1"><label>Гарчиг</label><input class="inp" id="setTitle" value="${esc(s.title)}"></div>
       <div class="fld"><label>Долоо хоног эхлэх өдөр</label><select class="inp" id="setWs">${[6,0,1].map(d=>`<option value="${d}" ${s.weekStart==d?'selected':''}>${DOWL[d]}</option>`).join('')}</select></div></div>
     </div>
-    <div class="set-sec"><h3>Урсдаг зар</h3><div class="fld"><label>Dashboard-ын дээд мөрөнд урсах бичиг</label><textarea class="inp" id="setTicker" rows="3">${esc(s.ticker || DEF_TICKER)}</textarea></div></div>
+    <div class="set-sec"><h3>Урсдаг зар</h3><div class="fld"><label>Dashboard-ын дээд мөрөнд урсах бичиг</label><textarea class="inp" id="setTicker" rows="3">${esc(tickerText())}</textarea></div></div>
     <div class="set-sec"><h3>Engagement төрлүүд</h3>
       <div class="typerow note" style="margin-bottom:.2rem"><span>Код</span><span>Нэр</span><span>Өнгө</span><span>Давтамж</span><span>Мөр</span><span></span></div>
       <p class="note"><b>${S.shift === 'night' ? '☾ Шөнийн' : '☀ Өдрийн'} ээлжийн</b> төрлүүд — нөгөө ээлжийнхийг өөрчлөхдөө дээд талаас ээлжээ солино.</p>
@@ -2122,9 +2123,18 @@ async function exportReport(per, shSel){
 
 /* ================= Урсдаг зар + хөөцөлдөөн (явган → машин → танк → онгоц) ================= */
 const DEF_TICKER = 'Safety First Always · Аюулгүй ажиллагаа бол бидний үнэт зүйл · Hold Point — Зогс, Бод, Дараа нь үйлд · Өндөр эрсдэлтэй ажлын өмнө PTHA хийнэ · Leadership in the Field';
+const tickerText = () => peek('ticker', () => ({})).text || settings().ticker || DEF_TICKER;
+function tickerEdit(){
+  openModal(`<div class="mh"><h2>✎ Урсдаг бичиг</h2><button class="x" data-close="1">×</button></div>
+    <div class="mb"><div class="fld"><label>Самбарын дээд мөрөнд урсах бичиг (хэсгүүдийг “ · ”-ээр зааглана)</label><textarea class="inp" id="tkTxt" rows="5" style="font-size:1.1rem">${esc(tickerText())}</textarea></div></div>
+    <div class="mf"><button class="btn" id="tkDef">Анхных руу буцаах</button><span style="flex:1"></span><button class="btn" data-close="1">Болих</button><button class="btn pri" id="tkOk">Хадгалах</button></div>`);
+  setTimeout(() => $('#tkTxt')?.focus(), 650);
+  $('#tkDef').onclick = () => { $('#tkTxt').value = DEF_TICKER; };
+  $('#tkOk').onclick = () => { const v = $('#tkTxt').value.trim(); getDoc('ticker', () => ({})).text = v; closeModal(); commit('ticker'); toast('Урсдаг бичиг шинэчлэгдлээ'); };
+}
 function tickerHTML(){
-  const txt = esc(settings().ticker || DEF_TICKER);
-  return `<div class="ticker kpis">
+  const txt = esc(tickerText());
+  return `<div class="ticker kpis">${S.edit && S.role !== 'viewer' ? '<button class="tkedit" data-tkedit="1" title="Урсдаг бичгийг солих">✎ Солих</button>' : ''}
     <div class="tktext"><span>${txt} &nbsp;&nbsp;★&nbsp;&nbsp; ${txt} &nbsp;&nbsp;★&nbsp;&nbsp;</span><span>${txt} &nbsp;&nbsp;★&nbsp;&nbsp; ${txt} &nbsp;&nbsp;★&nbsp;&nbsp;</span></div>
   </div>`;
 }
@@ -2168,6 +2178,7 @@ document.addEventListener('click', e => {
     Object.values(g).forEach(arr => { if(arr) arr.length = Math.min(arr.length, n-1); }); w.rows = w.rows||{}; w.rows[d.rowdel] = n-1; commit(wkey()); return; }
   if(d.ghadd){ ghForm(); return; }
   if(d.ghed){ if(S.edit && S.role === 'admin') ghForm(d.ghed); return; }
+  if(d.tkedit){ tickerEdit(); return; }
   if(d.star){ addStar(d.star); return; }
   if(d.staradd){ pickPerson({ title:`★ Онцлох ярилцлага сонгох — ${ymd(S.date)}`, onPick:n => { if(starInfo(n).today) toast(`${n} — энэ өдөр од авсан байна`, true); else addStar(n); } }); return; }
   if(d.sarch){ starArchive(); return; }
@@ -2263,7 +2274,7 @@ document.addEventListener('change', e => {
     if((d.dtext || d.note) ? isLocked(ymd(S.date)) || (d.note && isLocked(ymd(new Date(S.date.getFullYear(), S.date.getMonth()+1, 0)))) : isLocked(weekEnd())){ toast('🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); render(); return; }
   }
   if(e.target.id === 'setTitle'){ settings().title = e.target.value; commit('settings'); }
-  if(e.target.id === 'setTicker'){ settings().ticker = e.target.value.trim(); commit('settings'); }
+  if(e.target.id === 'setTicker'){ getDoc('ticker', () => ({})).text = e.target.value.trim(); commit('ticker'); }
   if(e.target.id === 'setPin'){ const v = e.target.value.trim(); if(v && !/^\d{4,8}$/.test(v)){ toast('PIN 4–8 оронтой тоо байна', true); render(); return; } settings().pin = v; commit('settings'); toast(v ? 'PIN шинэчлэгдлээ' : 'PIN унтраалаа'); }
   if(e.target.id === 'setWs'){ settings().weekStart = +e.target.value; commit('settings'); }
   if(d.tcode !== undefined){ typesFor()[+d.tcode].code = e.target.value.trim().toUpperCase() || 'X'; commit('settings'); }

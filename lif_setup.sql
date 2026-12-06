@@ -58,7 +58,7 @@ drop policy if exists "lif_delete" on public.lif_docs;
 create policy "lif_read" on public.lif_docs for select to authenticated using (true);
 -- Бичих: admin бүгдийг; maxhub — тохиргоо, ажилтны жагсаалтаас бусдыг (хугацааны түгжээг доорх trigger шалгана)
 create or replace function public.lif_maxhub_key(k text) returns boolean language sql immutable as $$
-  select k ~ '^(n:)?(week:|month:|day:|stars$|actions:|safeday:)' or k in ('schedule','riskimg');
+  select k ~ '^(n:)?(week:|month:|day:|stars$|actions:|safeday:)' or k in ('schedule','riskimg','ticker');
 $$;
 create policy "lif_insert" on public.lif_docs for insert to authenticated with check (
   public.lif_role() = 'admin' or (public.lif_role() = 'maxhub' and public.lif_maxhub_key(key)));
