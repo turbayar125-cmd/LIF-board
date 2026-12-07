@@ -273,6 +273,7 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .ghl{display:flex;flex-direction:column;gap:.3rem;overflow:auto;height:100%}
 .ghr{display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
 .ghr .hat{font-size:1.2rem}.ghr .i{flex:1;min-width:0}.ghr .i b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghr .i small{color:var(--mut);font-size:.75rem}
+.ghx{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:1.1rem;line-height:1}
 .ghr .dd.z{background:#f1f5f9;color:#94a3b8}
 .ghr .dd{font-weight:800;font-size:.8rem;background:#dcfce7;color:#166534;border-radius:1rem;padding:.1rem .5rem;white-space:nowrap}
 .d-map{grid-area:map;display:flex;flex-direction:column;gap:.6rem;min-height:0}
@@ -971,7 +972,7 @@ function applyRole(){
 const lockCut = () => ymd(addDays(new Date(), -1));            // өчигдөр ба түүнээс хойш засагдана
 const isLocked = ds => S.role === 'maxhub' && ds && ds < lockCut();
 const weekEnd = () => ymd(weekDays(S.date)[6]);
-const MAXHUB_NO = new Set(['ghadd','saferm','safeimp','tupl','tuplrm','featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
+const MAXHUB_NO = new Set(['ghrm','ghadd','saferm','safeimp','tupl','tuplrm','featimp','featclr','photo','photorm','upimg','rmimg','tdel','exrm','lrm','ladd']); // ажилтны жагсаалт, тохиргоо — зөвхөн admin
 function ctxDate(d){
   const ref = d.slot || d.ck;
   if(ref){ const [, dy] = ref.split('|'); return dy === 'w' ? weekEnd() : ymd(weekDays(S.date)[+dy]); }
@@ -1099,7 +1100,7 @@ function ghHTML(){
   if(!L.length) return `<div class="empty" style="height:auto;padding:.6rem"><div><b>Ногоон малгайтан бүртгээгүй</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>`;
   const cnt = ghCounts();
   return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name }, n = cnt[normName(g.name)] || 0;
-    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div><span class="dd ${n ? '' : 'z'}" title="Энэ 7 хоногт Green Hat-д сонгогдсон">${n}</span></div>`; }).join('')}</div>`;
+    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div><span class="dd ${n ? '' : 'z'}" title="Энэ 7 хоногт Green Hat-д сонгогдсон">${n}</span>${S.edit && S.role === 'admin' ? `<button class="ghx" data-ghrm="${esc(g.id)}" title="Жагсаалтаас хасах">×</button>` : ''}</div>`; }).join('')}</div>`;
 }
 function ghForm(id){
   if(!S.edit) return;
@@ -2209,6 +2210,7 @@ document.addEventListener('click', e => {
   if(d.rowdel){ const w = curWeek(), t2 = typesFor().find(x=>x.code===d.rowdel), n = rowsFor(w, t2), g = w.grid[d.rowdel]||{};
     if(Object.values(g).some(arr => arr && arr[n-1] && arr[n-1].name)){ toast('Сүүлийн мөрөнд нэр байна — эхлээд цэвэрлэнэ үү', true); return; }
     Object.values(g).forEach(arr => { if(arr) arr.length = Math.min(arr.length, n-1); }); w.rows = w.rows||{}; w.rows[d.rowdel] = n-1; commit(wkey()); return; }
+  if(d.ghrm){ if(S.role !== 'admin') return; const doc = getDoc(SK('greenhat'), () => ({list:[]})); const g = (doc.list||[]).find(x => x.id === d.ghrm); if(g && confirm(g.name + ' — ногоон малгайтны жагсаалтаас хасах уу?')){ doc.list = doc.list.filter(x => x !== g); commit(SK('greenhat')); toast(g.name + ' хасагдлаа'); } return; }
   if(d.ghadd){ ghForm(); return; }
   if(d.ghed){ if(S.edit && S.role === 'admin') ghForm(d.ghed); return; }
   if(d.tkedit){ tickerEdit(); return; }
