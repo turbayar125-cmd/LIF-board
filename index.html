@@ -1065,7 +1065,22 @@ function gridHTML(){
   return h + '</tbody></table>';
 }
 
-function featuredPeople(){
+// Шөнийн ээлжинд гардаггүй (зөвхөн өдрийн) хүмүүс — Тохиргооноос засна
+const DEF_DAYONLY = ["Amgalanjargal Shanjmyatav", "Anand Byambatsogt", "Batjargal Ragchaabazar", "Batkhishig Baljinnyam", "Batpurev Battsetseg", "Bayasgalan Battogtokh", "Bulgantamir Bekhbat", "Chinbat Lkhagvasuren", "Enkhjin Enkhdavaa", "Khatanbuuvei Balt", "Lkhagvadorj Batbaatar", "Munkhsukh Bat-Erdene", "Sanjsuren Sodnomdorj", "Tsenguun Ganbolor", "Tuguldur Chinzorig", "Tuguldur Khatanbaatar", "Ugtakhbayar Tumurpurev", "Ulambayar Battsogt", "Zulkhuu Puntsagdorj", "Bayasgalan Enkhtuvshin"];
+const dayOnlySet = () => new Set((settings().dayOnly || DEF_DAYONLY).map(normName));
+function isDayOnly(name){
+  const set = dayOnlySet(), a = normName(name); if(!a) return false; if(set.has(a)) return true;
+  const [f, l = ''] = a.replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+  // "Anand B." хэлбэр: нэр ижил, овгийн эхний үсэг таарах ёстой; овоггүй бол нэр нь цор ганц байх ёстой
+  const c = [...set].map(n => n.split(' ')).filter(t => t[0] === f || t[1] === f);
+  if(!c.length) return false;
+  if(!l) return c.length === 1 && c[0][0] === f;
+  return c.some(t => (t[0] === f && t[1] && t[1].startsWith(l)) || (t[1] === f && t[0].startsWith(l)));
+}
+function featuredPeople(all){
+  const L = featuredPeopleAll(); return (!all && S.shift === 'night') ? L.filter(p => !isDayOnly(p.name) && !isDayOnly(p.xname || p.name)) : L;
+}
+function featuredPeopleAll(){
   return (featDoc().list||[]).map(f => { const m = matchPerson(f.name); return { ...(m||{}), name: m ? m.name : f.name, role: f.role || m?.role || '', dept: f.dept || m?.dept || '', photo: m?.photo || '', xname: f.name }; });
 }
 // Ногоон малгайтан (шинэ ажилчид) — ээлж тус бүр
@@ -1332,7 +1347,7 @@ function gridTopicCounts(){
 function safeListHTML(d, big){
   const gc = gridTopicCounts(), gl = Object.values(gc), used = new Set();
   const topicsOf = name => { const k = normName(name); let g = gc[k]; if(!g){ const m = matchPerson(name, gl); if(m) g = gc[normName(m.name)]; } if(!g){ const fn = firstName(name).toLowerCase(); const c = gl.filter(x => firstName(x.name).toLowerCase() === fn); if(c.length === 1) g = c[0]; } if(g) used.add(normName(g.name)); return g ? g.n : 0; };
-  let rows = d.list.map(r => ({ ...r, t: topicsOf(r.name) }));
+  let rows = d.list.filter(r => S.shift !== 'night' || !isDayOnly(r.name)).map(r => ({ ...r, t: topicsOf(r.name) }));
   // 4 Мэдээлэлд байгаа ч Safeday-д байхгүй хүмүүс
   for(const g of gl) if(!used.has(normName(g.name))) rows.push({ name:g.name, role:'', n:0, t:g.n });
   rows.sort((a,b) => (b.n||0) - (a.n||0) || (b.t||0) - (a.t||0) || a.name.localeCompare(b.name));
@@ -1489,7 +1504,7 @@ function viewRisk(){
 function viewPeople(){
   const st = weekStats(curWeek()), fav = new Set(curWeek().featured||[]), types = typesFor();
   const q = (S.pq||'').toLowerCase(), dept = S.pdept||'';
-  const fl = featuredPeople(); const mode = S.pmode || (fl.length ? 'feat' : 'all');
+  const fl = featuredPeople(true); const mode = S.pmode || (fl.length ? 'feat' : 'all');
   const src = mode === 'feat' ? fl : allPeople();
   const depts = [...new Set(src.map(p=>p.dept).filter(Boolean))].sort();
   const fd = featDoc();
@@ -1523,6 +1538,7 @@ function viewSet(){
       <div class="row"><div class="fld" style="flex:1"><label>Гарчиг</label><input class="inp" id="setTitle" value="${esc(s.title)}"></div>
       <div class="fld"><label>Долоо хоног эхлэх өдөр</label><select class="inp" id="setWs">${[6,0,1].map(d=>`<option value="${d}" ${s.weekStart==d?'selected':''}>${DOWL[d]}</option>`).join('')}</select></div></div>
     </div>
+    <div class="set-sec"><h3>Шөнийн ээлжинд гардаггүй хүмүүс</h3><div class="fld"><label>Мөр бүрт нэг нэр. Эдгээр хүмүүс шөнийн самбарын сонголт, Онцлох ярилцлага, Safeday-д харагдахгүй.</label><textarea class="inp" id="setDayOnly" rows="8">${esc((s.dayOnly || DEF_DAYONLY).join('\n'))}</textarea></div></div>
     <div class="set-sec"><h3>Урсдаг зар</h3><div class="fld"><label>Dashboard-ын дээд мөрөнд урсах бичиг</label><textarea class="inp" id="setTicker" rows="3">${esc(tickerText())}</textarea></div></div>
     <div class="set-sec"><h3>Engagement төрлүүд</h3>
       <div class="typerow note" style="margin-bottom:.2rem"><span>Код</span><span>Нэр</span><span>Өнгө</span><span>Давтамж</span><span>Мөр</span><span></span></div>
@@ -2282,6 +2298,7 @@ document.addEventListener('change', e => {
     if((d.dtext || d.note) ? isLocked(ymd(S.date)) || (d.note && isLocked(ymd(new Date(S.date.getFullYear(), S.date.getMonth()+1, 0)))) : isLocked(weekEnd())){ toast('🔒 Өчигдрөөс өмнөх мэдээллийг өөрчлөх боломжгүй', true); render(); return; }
   }
   if(e.target.id === 'setTitle'){ settings().title = e.target.value; commit('settings'); }
+  if(e.target.id === 'setDayOnly'){ settings().dayOnly = e.target.value.split('\n').map(x => x.trim()).filter(Boolean); commit('settings'); }
   if(e.target.id === 'setTicker'){ getDoc('ticker', () => ({})).text = e.target.value.trim(); commit('ticker'); }
   if(e.target.id === 'setPin'){ const v = e.target.value.trim(); if(v && !/^\d{4,8}$/.test(v)){ toast('PIN 4–8 оронтой тоо байна', true); render(); return; } settings().pin = v; commit('settings'); toast(v ? 'PIN шинэчлэгдлээ' : 'PIN унтраалаа'); }
   if(e.target.id === 'setWs'){ settings().weekStart = +e.target.value; commit('settings'); }
