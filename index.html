@@ -859,8 +859,17 @@ async function startCloud(){
   setSync('busy','Ачаалж байна…');
   const ok = await cloudLoad();
   await loadPeople();
-  if(ok){ S.cloud = true; subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
+  if(ok){ S.cloud = true; runMigrations(); subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
   render();
+}
+// Нэг удаагийн өгөгдлийн нэмэлт (admin нэвтрэхэд, нэг л удаа)
+function runMigrations(){
+  if(S.role !== 'admin') return;
+  const f = getDoc('featured', () => ({ list:[] })); f.list = f.list || []; f.migr = f.migr || [];
+  if(!f.migr.includes('add-bayasgalan-e')){
+    if(!f.list.some(x => normName(x.name) === normName('Bayasgalan Enkhtuvshin'))) f.list.push({ name:'Bayasgalan Enkhtuvshin', role:'OT Superintendent', dept:'OT' });
+    f.migr.push('add-bayasgalan-e'); commit('featured', { noRender:true });
+  }
 }
 // fallback poll (realtime унтарсан тохиолдолд)
 setInterval(async () => {
