@@ -273,6 +273,8 @@ body.night .slotb.blank .plus{color:#a9c4d8}
 .ghl{display:flex;flex-direction:column;gap:.3rem;overflow:auto;height:100%}
 .ghr{display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
 .ghr .hat{font-size:1.2rem}.ghr .i{flex:1;min-width:0}.ghr .i b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghr .i small{color:var(--mut);font-size:.75rem}
+.ghr.away{opacity:.5} .ghaw{font-size:.75rem;font-weight:800;color:var(--mut);padding:.4rem .4rem .1rem}
+body:not(.view) .ghr[data-ghed]{cursor:pointer}
 .ghx{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:1.1rem;line-height:1}
 .ghr .dd.z{background:#f1f5f9;color:#94a3b8}
 .ghr .dd{font-weight:800;font-size:.8rem;background:#dcfce7;color:#166534;border-radius:1rem;padding:.1rem .5rem;white-space:nowrap}
@@ -1094,13 +1096,16 @@ function featuredPeopleAll(){
   return (featDoc().list||[]).map(f => { const m = matchPerson(f.name); return { ...(m||{}), name: m ? m.name : f.name, role: f.role || m?.role || '', dept: f.dept || m?.dept || '', photo: m?.photo || '', xname: f.name }; });
 }
 // Ногоон малгайтан (шинэ ажилчид) — ээлж тус бүр
-const ghList = () => (peek(SK('greenhat'), () => ({list:[]})).list || []);
+const ghAll = () => (peek(SK('greenhat'), () => ({list:[]})).list || []);
+const ghList = () => ghAll().filter(g => !g.away);
 function ghHTML(){
   const L = ghList().slice().reverse(), c0 = ghCounts(); L.sort((a,b) => (c0[normName(b.name)]||0) - (c0[normName(a.name)]||0));
-  if(!L.length) return `<div class="empty" style="height:auto;padding:.6rem"><div><b>Ногоон малгайтан бүртгээгүй</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>`;
+  const AW = S.edit && S.role === 'admin' ? ghAll().filter(g => g.away) : [];
+  const awHTML = AW.length ? `<div class="ghaw">⏸ Ажил дээрээ байхгүй (${AW.length})</div>${AW.map(g => `<div class="ghr away" data-ghed="${esc(g.id)}">${avatar(personByName(g.name) || { name:g.name },'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div></div>`).join('')}` : '';
+  if(!L.length) return `<div class="ghl"><div class="empty" style="height:auto;padding:.6rem"><div><b>Ногоон малгайтан бүртгээгүй</b>${S.edit ? '“+” дарж нэмнэ' : ''}</div></div>${awHTML}</div>`;
   const cnt = ghCounts();
   return `<div class="ghl">${L.map(g => { const p = personByName(g.name) || { name:g.name }, n = cnt[normName(g.name)] || 0;
-    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div><span class="dd ${n ? '' : 'z'}" title="Энэ 7 хоногт Green Hat-д сонгогдсон">${n}</span>${S.edit && S.role === 'admin' ? `<button class="ghx" data-ghrm="${esc(g.id)}" title="Жагсаалтаас хасах">×</button>` : ''}</div>`; }).join('')}</div>`;
+    return `<div class="ghr" data-ghed="${esc(g.id)}">${avatar(p,'sm')}<div class="i"><b>${esc(g.name)}</b><small>${esc([g.role, g.dept].filter(Boolean).join(' · '))}</small></div><span class="dd ${n ? '' : 'z'}" title="Энэ 7 хоногт Green Hat-д сонгогдсон">${n}</span></div>`; }).join('')}${awHTML}</div>`;
 }
 function ghForm(id){
   if(!S.edit) return;
@@ -1111,9 +1116,11 @@ function ghForm(id){
       <div class="fld"><label>Нэр</label><input class="inp" name="name" required value="${esc(g.name)}" autocomplete="off"></div>
       <div class="fld"><label>Албан тушаал</label><input class="inp" name="role" value="${esc(g.role)}"></div>
       <div class="fld"><label>Алба</label><input class="inp" name="dept" value="${esc(g.dept)}"></div>
-      <div class="mf">${doc.list.includes(g) ? '<button type="button" class="btn danger" id="ghDel">Хасах</button>' : ''}<span style="flex:1"></span><button class="btn pri">Хадгалах</button></div>
+      ${doc.list.includes(g) ? `<button type="button" class="btn ${g.away ? 'pri' : 'y'}" id="ghAway" style="justify-content:center;padding:.7rem">${g.away ? '▶ Ажилд буцаах' : '⏸ Түр хасах — ажил дээрээ байхгүй'}</button>` : ''}
+      <div class="mf">${doc.list.includes(g) ? '<button type="button" class="btn danger" id="ghDel">Бүр мөсөн устгах</button>' : ''}<span style="flex:1"></span><button class="btn pri">Хадгалах</button></div>
     </form>`, 'sm');
   $('#ghF').onsubmit = ev => { ev.preventDefault(); const f = new FormData(ev.target); ['name','role','dept'].forEach(k => g[k] = String(f.get(k)||'').trim()); if(!g.name) return; if(!doc.list.includes(g)) doc.list.push(g); closeModal(); commit(SK('greenhat')); };
+  const aw = $('#ghAway'); if(aw) aw.onclick = () => { g.away = !g.away; closeModal(); commit(SK('greenhat')); toast(g.away ? g.name + ' — түр хасагдлаа' : g.name + ' — буцаж нэмэгдлээ'); };
   const del = $('#ghDel'); if(del) del.onclick = () => { if(!confirm(g.name + ' — жагсаалтаас хасах уу?')) return; doc.list = doc.list.filter(x => x !== g); closeModal(); commit(SK('greenhat')); };
 }
 function peopleListHTML(limit){
@@ -2191,7 +2198,7 @@ function loginModal(){
 
 /* ================= events ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-tab],[data-wladd],[data-selday]'); if(!t) return;
+  const t = e.target.closest('button,[data-tab],[data-wladd],[data-selday],[data-ghed]'); if(!t) return;
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
