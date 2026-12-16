@@ -744,8 +744,12 @@ function getDoc(key, def){
   return S.docs[key].data;
 }
 function peek(key, def){ return S.docs[key] ? S.docs[key].data : def(); }
+// Cloud руу хараахан хүрээгүй өөрчлөлтүүд (reload хийсэн ч хадгалагдана)
+const PEND_LEGACY = localStorage.getItem('lif:pend') === null; // хуучин хувилбараас шилжих анхны удаа
+const PEND = new Set((() => { try{ return JSON.parse(localStorage.getItem('lif:pend') || '[]'); }catch(e){ return []; } })());
+const savePend = () => { try{ localStorage.setItem('lif:pend', JSON.stringify([...PEND])); }catch(e){} };
 function commit(key, {noRender} = {}){
-  S.docs[key].t = Date.now();
+  S.docs[key].t = Math.max(Date.now(), (S.docs[key].t || 0) + 1); PEND.add(key); savePend();
   saveLocal(key);
   S.dirty.add(key);
   queuePush();
@@ -805,14 +809,16 @@ async function pushDirty(){
   if(!S.cloud || !S.dirty.size) { if(S.cloud) setSync('ok'); return; }
   const keys = [...S.dirty]; S.dirty.clear();
   const row = k => ({ key:k, data:S.docs[k].data, client_t:S.docs[k].t, updated_by:S.user?.email || null, updated_at:new Date().toISOString() });
+  const sent = Object.fromEntries(keys.map(k => [k, S.docs[k].t]));
+  const done = ks => { ks.forEach(k => { if(!S.dirty.has(k) && S.docs[k] && S.docs[k].t === sent[k]) PEND.delete(k); }); savePend(); };
   let { error } = await sb.from('lif_docs').upsert(keys.map(row));
-  if(!error){ setSync('ok'); return; }
+  if(!error){ done(keys); setSync('ok'); return; }
   console.warn('batch', error);
   // Нэг түлхүүр алдаатай бол бусдыг нь гацаахгүйн тулд нэг нэгээр нь хадгална
   const denied = [], locked = []; let retry = false;
   for(const k of keys){
     const r = await sb.from('lif_docs').upsert([row(k)]);
-    if(!r.error) continue;
+    if(!r.error){ done([k]); continue; }
     console.warn(k, r.error);
     if(/LIF:/.test(r.error.message||'')) locked.push(k);
     else if(r.error.code === '42501') denied.push(k);
@@ -820,7 +826,7 @@ async function pushDirty(){
   }
   if(locked.length || denied.length){
     // хадгалах боломжгүй өөрчлөлтийг cloud дээрх хувилбараар нь сэргээнэ
-    const bad = [...locked, ...denied];
+    const bad = [...locked, ...denied]; bad.forEach(k => PEND.delete(k)); savePend();
     const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', bad);
     for(const k of bad){ const r = (data||[]).find(x => x.key === k); S.docs[k] = r ? { data:r.data, t:r.client_t||0 } : { data:{}, t:0 }; saveLocal(k); }
     render();
@@ -837,10 +843,13 @@ async function cloudLoad(){
   for(const r of data){
     seen.add(r.key);
     const loc = S.docs[r.key];
-    if(!loc || (r.client_t||0) >= (loc.t||0)){ S.docs[r.key] = { data:r.data, t:r.client_t||0 }; saveLocal(r.key); }
-    else S.dirty.add(r.key); // local newer (offline edit) → push
+    // Cloud-ийн хувилбар үндсэн; зөвхөн энэ төхөөрөмж дээр хадгалагдаагүй өөрчлөлт байвал түүнийг илгээнэ
+    if(PEND.has(r.key) && loc) S.dirty.add(r.key);
+    else if(PEND_LEGACY && S.role === 'maxhub' && loc && (loc.t||0) > (r.client_t||0)){ S.dirty.add(r.key); PEND.add(r.key); } // MAXHUB дээр гацсан өөрчлөлтийг нэг удаа илгээнэ
+    else if(!loc || (r.client_t||0) !== (loc.t||0)){ S.docs[r.key] = { data:r.data, t:r.client_t||0 }; saveLocal(r.key); }
   }
-  for(const k of Object.keys(S.docs)) if(!seen.has(k) && S.docs[k].t) S.dirty.add(k);
+  for(const k of Object.keys(S.docs)) if(!seen.has(k) && (PEND.has(k) || (PEND_LEGACY && S.role === 'maxhub' && S.docs[k].t))){ S.dirty.add(k); PEND.add(k); }
+  savePend();
   return true;
 }
 async function loadPeople(){
@@ -861,8 +870,8 @@ function subscribe(){
   channel = sb.channel('lif_docs_rt').on('postgres_changes', { event:'*', schema:'public', table:'lif_docs' }, p => {
     const r = p.new; if(!r || !r.key) return;
     const loc = S.docs[r.key];
-    if(S.dirty.has(r.key)) return;
-    if(loc && (r.client_t||0) <= (loc.t||0)) return;
+    if(S.dirty.has(r.key) || PEND.has(r.key)) return;
+    if(loc && (r.client_t||0) === (loc.t||0)) return;
     S.docs[r.key] = { data:r.data, t:r.client_t||0 }; saveLocal(r.key);
     if(S.drawing || $('#modal').classList.contains('open')) S.needRender = true; else render();
   }).subscribe();
@@ -882,7 +891,7 @@ async function startCloud(){
   setSync('busy','Ачаалж байна…');
   const ok = await cloudLoad();
   await loadPeople();
-  if(ok){ S.cloud = true; runMigrations(); subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
+  if(ok){ S.cloud = true; try{ runMigrations(); }catch(e){ console.warn(e); } subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
   render();
 }
 // Нэг удаагийн өгөгдлийн нэмэлт (admin нэвтрэхэд, нэг л удаа)
@@ -900,9 +909,9 @@ setInterval(async () => {
   const keys = [actKey(), 'settings', wkey(), mkey(), SK('risks'), 'schedule', SK('riskimg'), 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
   const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', keys);
   let ch = false;
-  for(const r of data||[]){ const loc = S.docs[r.key]; if(!loc || (r.client_t||0) > (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
+  for(const r of data||[]){ const loc = S.docs[r.key]; if(PEND.has(r.key)) continue; if(!loc || (r.client_t||0) !== (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
   if(ch && !$('#modal').classList.contains('open')) render();
-}, 60000);
+}, 30000);
 
 /* ================= people helpers ================= */
 const normName = n => String(n||'').toLowerCase().replace(/[.\-_,]/g,' ').replace(/\s+/g,' ').trim();
@@ -2405,7 +2414,7 @@ $('#restoreFile').onchange = e => {
   const f = e.target.files[0]; if(!f) return; const rd = new FileReader();
   rd.onload = () => { try{ const j = JSON.parse(rd.result); if(j.app !== 'lif-board' || !j.docs) throw 0;
     if(!confirm('Backup-аас сэргээх үү? Одоогийн ижил долоо хоног/сарын мэдээлэл солигдоно.')) return;
-    for(const [k,v] of Object.entries(j.docs)){ S.docs[k] = { data:v.data, t:Date.now() }; saveLocal(k); S.dirty.add(k); }
+    for(const [k,v] of Object.entries(j.docs)){ S.docs[k] = { data:v.data, t:Date.now() }; saveLocal(k); S.dirty.add(k); PEND.add(k); } savePend();
     queuePush(); render(); toast('Сэргээлээ'); } catch(err){ toast('Буруу backup файл', true); } };
   rd.readAsText(f); e.target.value = '';
 };
