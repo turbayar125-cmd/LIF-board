@@ -44,7 +44,7 @@ input,select,textarea{font:inherit;color:inherit}
 .tabs button.on .n{background:var(--ink)}
 .staradd{width:100%;justify-content:center;margin-bottom:.4rem;font-size:1.05rem;padding:.6rem}
 body.r-maxhub .tabs{visibility:hidden}
-body.r-maxhub #sync,body.r-maxhub #btnSave,body.r-maxhub #btnReport{display:none!important}
+body.r-maxhub #sync:not(.isbad),body.r-maxhub #btnSave,body.r-maxhub #btnReport{display:none!important}
 .tbtn{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem .9rem;border-radius:.5rem;background:#34332e;color:#fff;font-weight:600;font-size:.98rem;white-space:nowrap}
 .tbtn.on{background:var(--y);color:var(--ink)}
 .tbtn svg{width:1.2rem;height:1.2rem}
@@ -793,7 +793,7 @@ function setSync(state, text){
   const el = $('#sync');
   const map = { ok:['ok','Хадгалсан (cloud)'], busy:['busy','Хадгалж байна…'], bad:['bad','Холболт алдаатай — дотор хадгалсан'], local:['','Зөвхөн энэ төхөөрөмжид'] };
   const [c,t] = map[state] || map.local;
-  el.innerHTML = `<span class="dot ${c}"></span><span>${esc(text||t)}</span>`;
+  el.innerHTML = `<span class="dot ${c}"></span><span>${esc(text||t)}</span>`; el.classList.toggle('isbad', state === 'bad');
 }
 function queuePush(){
   if(!S.cloud){ setSync('local'); return; }
@@ -804,11 +804,31 @@ function queuePush(){
 async function pushDirty(){
   if(!S.cloud || !S.dirty.size) { if(S.cloud) setSync('ok'); return; }
   const keys = [...S.dirty]; S.dirty.clear();
-  const rows = keys.map(k => ({ key:k, data:S.docs[k].data, client_t:S.docs[k].t, updated_by:S.user?.email || null, updated_at:new Date().toISOString() }));
-  const { error } = await sb.from('lif_docs').upsert(rows);
-  if(error && /LIF:/.test(error.message||'')){ console.warn(error); toast('🔒 Өмнөх мэдээлэл түгжээтэй — өөрчлөлт хадгалагдсангүй', true); await cloudLoad(); render(); setSync('ok'); return; }
-  if(error){ keys.forEach(k=>S.dirty.add(k)); console.warn(error); setSync('bad', error.code==='42501' ? 'Cloud эрхгүй — lif_setup.sql-ийг дахин ажиллуулна уу' : 'Cloud-д хадгалж чадсангүй'); setTimeout(queuePush, 15000); return; }
-  setSync('ok');
+  const row = k => ({ key:k, data:S.docs[k].data, client_t:S.docs[k].t, updated_by:S.user?.email || null, updated_at:new Date().toISOString() });
+  let { error } = await sb.from('lif_docs').upsert(keys.map(row));
+  if(!error){ setSync('ok'); return; }
+  console.warn('batch', error);
+  // Нэг түлхүүр алдаатай бол бусдыг нь гацаахгүйн тулд нэг нэгээр нь хадгална
+  const denied = [], locked = []; let retry = false;
+  for(const k of keys){
+    const r = await sb.from('lif_docs').upsert([row(k)]);
+    if(!r.error) continue;
+    console.warn(k, r.error);
+    if(/LIF:/.test(r.error.message||'')) locked.push(k);
+    else if(r.error.code === '42501') denied.push(k);
+    else { S.dirty.add(k); retry = true; }
+  }
+  if(locked.length || denied.length){
+    // хадгалах боломжгүй өөрчлөлтийг cloud дээрх хувилбараар нь сэргээнэ
+    const bad = [...locked, ...denied];
+    const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', bad);
+    for(const k of bad){ const r = (data||[]).find(x => x.key === k); S.docs[k] = r ? { data:r.data, t:r.client_t||0 } : { data:{}, t:0 }; saveLocal(k); }
+    render();
+    if(locked.length) toast('🔒 Өмнөх мэдээлэл түгжээтэй — өөрчлөлт хадгалагдсангүй', true);
+    if(denied.length) toast('Энэ хэсгийг өөрчлөх эрх алга: ' + denied.join(', '), true);
+  }
+  if(retry){ setSync('bad', 'Cloud-д хадгалж чадсангүй — дахин оролдож байна'); setTimeout(queuePush, 15000); }
+  else setSync('ok');
 }
 async function cloudLoad(){
   const { data, error } = await sb.from('lif_docs').select('key,data,client_t');
