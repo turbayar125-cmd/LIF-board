@@ -673,6 +673,7 @@ const CONFIG = {
   SUPABASE_URL: 'https://gtzkbyencvvrfunfwxvn.supabase.co',   // otpclicenses.mn-тэй ижил сан
   SUPABASE_ANON_KEY: 'sb_publishable_L_OS_lJuW7-4oWGw12uYzA_gB3nQnn5'
 };
+const BUILD = '2026-12-16c';
 let sb = null;
 try{ if(window.supabase) sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); }catch(e){ console.warn(e); }
 
@@ -2395,8 +2396,11 @@ function setDisplay(on){
 $('#btnFull').onclick = () => setDisplay(!S.display);
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && S.display) setDisplay(false); });
 $('#btnLogin').onclick = () => { if(!S.user) return showGate();
-  openModal(`<div class="mh"><h2>${esc(S.user.email||'')}</h2><button class="x" data-close="1">×</button></div><div class="mb"><p>Эрх: <b>${({admin:'Admin — бүх зүйлийг засна',maxhub:'MAXHUB — зөвхөн тэмдэглэгээ',viewer:'Хэрэглэгч — зөвхөн харна'})[S.role]}</b></p></div>
-    <div class="mf"><button class="btn danger" id="lgOut">Гарах</button></div>`, 'sm');
+  openModal(`<div class="mh"><h2>${esc(S.user.email||'')}</h2><button class="x" data-close="1">×</button></div><div class="mb"><p>Эрх: <b>${({admin:'Admin — бүх зүйлийг засна',maxhub:'MAXHUB — зөвхөн тэмдэглэгээ',viewer:'Хэрэглэгч — зөвхөн харна'})[S.role]}</b></p>
+      <p class="note">Хувилбар: <b>${BUILD}</b> · Cloud: <b>${S.cloud ? 'холбогдсон' : 'холбогдоогүй'}</b> · Хадгалагдаагүй өөрчлөлт: <b>${PEND.size}</b>${PEND.size ? ' (' + esc([...PEND].join(', ')) + ')' : ''}</p></div>
+    <div class="mf"><button class="btn" id="lgSync">⬆ Одоо cloud руу илгээх</button><button class="btn" id="lgReload">↻ Cloud-оос дахин татах</button><span style="flex:1"></span><button class="btn danger" id="lgOut">Гарах</button></div>`, 'sm');
+  $('#lgSync').onclick = async () => { PEND.forEach(k => S.dirty.add(k)); closeModal(); await pushDirty(); toast(PEND.size ? 'Зарим өөрчлөлт хадгалагдсангүй: ' + [...PEND].join(', ') : 'Бүх өөрчлөлт cloud-д хадгалагдлаа', !!PEND.size); };
+  $('#lgReload').onclick = async () => { closeModal(); setSync('busy','Ачаалж байна…'); if(await cloudLoad()){ render(); setSync('ok'); toast('Cloud-оос шинэчлэгдлээ'); } };
   $('#lgOut').onclick = async () => { await sb.auth.signOut(); closeModal(); S.user = null; S.cloud = false; if(channel) sb.removeChannel(channel); startCloud(); }; };
 $('#btnSave').onclick = async () => {
   Object.keys(S.docs).forEach(k => saveLocal(k));
