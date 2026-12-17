@@ -634,7 +634,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
 }
 </style>
 </head>
-<body>
+<body class="r-viewer">
 
 <header class="top">
   <div class="brand"><span class="logo"><img src="logo-premium.png" alt="Premium" width="166" height="35"></span><div><b id="brandT">LEADERSHIP IN THE FIELD</b><small id="brandS">Engagements board · Premium</small></div></div>
@@ -886,7 +886,7 @@ async function startCloud(){
   hideGate();
   // Эрх: admin / maxhub / viewer (lif_role() — lif_setup.sql)
   try{ const r = await sb.rpc('lif_role'); if(r.error) throw r.error; S.role = r.data || 'viewer'; }
-  catch(e){ try{ const r2 = await sb.rpc('is_admin'); S.role = r2.data ? 'admin' : 'viewer'; }catch(_){ S.role = 'viewer'; } } // lif_setup.sql ажиллуулаагүй үед
+  catch(e){ console.warn('lif_role:', e); S.role = 'viewer'; } // эрх шалгаж чадаагүй бол зөвхөн харна
   if(S.role === 'none'){ await sb.auth.signOut(); S.user = null; S.role = 'viewer'; applyRole(); showGate('Танд LIF Board-д эрх олгогдоогүй байна. Админд хандана уу.'); return; }
   S.isAdmin = S.role === 'admin'; applyRole();
   setSync('busy','Ачаалж байна…');

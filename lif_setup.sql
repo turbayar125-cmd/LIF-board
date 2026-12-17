@@ -12,7 +12,7 @@ create table if not exists public.lif_docs (
   updated_at  timestamptz not null default now()
 );
 
--- Эрхийн жагсаалт: admin / maxhub / viewer  (жагсаалтад байхгүй хүн LIF Board-д орохгүй)
+-- Эрхийн жагсаалт (жагсаалтад байхгүй хүн LIF Board-д орохгүй). Засах эрхийг lif_role() доторх данснууд л авна.
 create table if not exists public.lif_roles (
   email text primary key,
   role  text not null check (role in ('admin','maxhub','viewer'))
@@ -23,12 +23,17 @@ alter table public.lif_roles enable row level security;
 drop policy if exists "lif_roles_read" on public.lif_roles;
 create policy "lif_roles_read" on public.lif_roles for select to authenticated using (true);
 
+-- Засах эрх: ЗӨВХӨН доорх данснууд. Бусад хүн (otpclicenses.mn-ийн админ, хувийн имэйлтэй ажилтан)
+-- lif_roles-д бүртгэлтэй бол зөвхөн ХАРНА (viewer), бүртгэлгүй бол орохгүй.
 create or replace function public.lif_role() returns text
 language sql stable security definer set search_path = public as $$
   select case
-    when public.is_admin() then 'admin'
-    else coalesce((select role from public.lif_roles where lower(email) = lower(auth.jwt()->>'email')), 'none')
-  end;
+    when x.e = any (array['turbayar.o@premiumconcrete.mn', 'turbayar125@gmail.com']) then 'admin'
+    when x.e = 'maxhub@premiumconcrete.mn' then 'maxhub'
+    when public.is_admin() or exists (select 1 from public.lif_roles r where lower(r.email) = x.e) then 'viewer'
+    else 'none'
+  end
+  from (select lower(coalesce(auth.jwt()->>'email', '')) as e) x;
 $$;
 grant execute on function public.lif_role() to authenticated;
 
