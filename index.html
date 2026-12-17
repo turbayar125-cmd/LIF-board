@@ -45,6 +45,24 @@ input,select,textarea{font:inherit;color:inherit}
 .staradd{width:100%;justify-content:center;margin-bottom:.4rem;font-size:1.05rem;padding:.6rem}
 body.r-maxhub .tabs{visibility:hidden}
 body.r-maxhub #sync:not(.isbad),body.r-maxhub #btnSave,body.r-maxhub #btnReport{display:none!important}
+#btnCam span{margin-left:.3rem}
+body.r-viewer #btnCam{display:none!important}
+#camov{position:fixed;inset:0;z-index:120;background:#0b0f14;display:none;flex-direction:column}
+#camov.on{display:flex}
+#camov .camhead{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;color:#fff;background:#0b0f14;flex:none}
+#camov .camhead b{font-size:1.15rem}
+#camov .camhead .sp{flex:1}
+#camov select.camsel{background:#1b2430;color:#fff;border:1px solid #334;border-radius:.5rem;padding:.45rem .6rem;font-size:1rem;max-width:40vw}
+#camov .vwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+#camov video{width:100%;height:100%;object-fit:contain;background:#000}
+#camov video.mirror{transform:scaleX(-1)}
+#camov .camerr{color:#fca5a5;text-align:center;padding:2rem;font-size:1.2rem;max-width:40rem;line-height:1.6}
+#camov .cbtn{border:0;border-radius:.6rem;padding:.6rem 1rem;font-size:1rem;font-weight:800;cursor:pointer}
+#camov .cbtn.off{background:#dc2626;color:#fff}
+#camov .cbtn.g{background:#1b2430;color:#fff}
+#camov .camlive{display:inline-flex;align-items:center;gap:.4rem;color:#fff;font-weight:800}
+#camov .camlive i{width:.7rem;height:.7rem;border-radius:50%;background:#ef4444;animation:camblink 1.4s infinite}
+@keyframes camblink{50%{opacity:.25}}
 .tbtn{display:inline-flex;align-items:center;gap:.45rem;padding:.55rem .9rem;border-radius:.5rem;background:#34332e;color:#fff;font-weight:600;font-size:.98rem;white-space:nowrap}
 .tbtn.on{background:var(--y);color:var(--ink)}
 .tbtn svg{width:1.2rem;height:1.2rem}
@@ -642,6 +660,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <nav class="tabs" id="tabs"></nav>
   <button class="sbtn" id="mxBack" data-tab="dash">← Самбар руу буцах</button>
   <button class="tbtn" id="btnEdit" title="Засах / харах горим"></button>
+  <button class="tbtn" id="btnCam" data-cam="1" title="Хурлын камер асаах">📹<span>Камер</span></button>
   <button class="tbtn" id="btnFull" title="Бүтэн дэлгэц (MAXHUB)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullT">Бүтэн</span></button>
 </header>
 <div class="sub">
@@ -1013,7 +1032,7 @@ function ctxDate(d){
   if(d.tkedit || d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
   return weekEnd();
 }
-const VIEW_KEYS = ['selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
+const VIEW_KEYS = ['cam','camoff','camswap','selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
 function roleBlocks(d, el){
   if(S.role === 'admin') return false;
   const keys = Object.keys(d).filter(k => !['tab','shift','close'].includes(k));
@@ -2232,6 +2251,9 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
+  if(d.cam){ if(S.role === 'viewer') return; openCam(); return; }
+  if(d.camoff){ closeCam(); return; }
+  if(d.camswap){ S.camIdx = d.camswap; openCam(true); return; }
   if(d.mz !== undefined){ S.mz = d.mz === '0' ? 1 : Math.max(1, Math.min(4, (S.mz||1) + (+d.mz) * 0.5)); render(); return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
   if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? (S._why || 'Боломжгүй') : 'Танд зөвхөн харах эрх байна', S.role === 'maxhub'); return; }
@@ -2384,6 +2406,45 @@ function pinModal(pin){
   $('.pinpad').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if(b) press(b.dataset.pk); });
   const kd = e => { if(!$('.pinpad')) return document.removeEventListener('keydown', kd); if(/^\d$/.test(e.key)) press(e.key); else if(e.key === 'Backspace') press('⌫'); };
   document.addEventListener('keydown', kd);
+}
+/* ===== Хурлын камер (MAXHUB-ийн өөрийн камер, том дэлгэцэнд) ===== */
+let camStream = null, camDevices = [];
+function camOverlay(){
+  let el = $('#camov');
+  if(!el){ el = document.createElement('div'); el.id = 'camov'; document.body.appendChild(el); }
+  return el;
+}
+function camStop(){ if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+function closeCam(){ camStop(); const el = $('#camov'); if(el) el.classList.remove('on'); }
+async function openCam(keepList){
+  const el = camOverlay(); el.classList.add('on');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="sp"></span><button class="cbtn off" data-camoff="1">✕ Хаах</button></div><div class="vwrap"><div class="camerr">Энэ төхөөрөмж/браузер камер дэмжихгүй байна. Google Chrome ашиглаж, otpclif.mn-г https-ээр нээнэ үү.</div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="camlive"><i></i>LIVE</span><span class="sp"></span><span id="camselWrap"></span><button class="cbtn off" data-camoff="1">⏹ Камер унтраах</button></div><div class="vwrap"><video id="camVid" autoplay playsinline muted class="mirror"></video></div>`;
+  try{
+    camStop();
+    const idx = S.camIdx || 0;
+    const want = (camDevices[idx] && camDevices[idx].deviceId) ? { deviceId:{ exact:camDevices[idx].deviceId } } : { facingMode:'user' };
+    camStream = await navigator.mediaDevices.getUserMedia({ video:want, audio:false });
+    const v = $('#camVid'); v.srcObject = camStream;
+    if(!keepList || !camDevices.length){
+      const list = await navigator.mediaDevices.enumerateDevices();
+      camDevices = list.filter(d => d.kind === 'videoinput');
+    }
+    if(camDevices.length > 1){
+      $('#camselWrap').innerHTML = `<select class="camsel" id="camSel">${camDevices.map((d,i) => `<option value="${i}" ${i===idx?'selected':''}>${esc(d.label || ('Камер ' + (i+1)))}</option>`).join('')}</select>`;
+      $('#camSel').onchange = e => { S.camIdx = +e.target.value; openCam(true); };
+    }
+  }catch(err){
+    console.warn('cam', err);
+    const msg = err && err.name === 'NotAllowedError' ? 'Камер ашиглах зөвшөөрөл өгөгдөөгүй байна. Браузерын хаягийн мөрөнд камерын тэмдэг дээр дарж “Зөвшөөрөх” сонгоод дахин оролдоно уу.'
+      : err && err.name === 'NotFoundError' ? 'Энэ төхөөрөмжид камер олдсонгүй.'
+      : err && (err.name === 'NotReadableError' || err.name === 'TrackStartError') ? 'Камер өөр програм дээр ашиглагдаж байна. Тэр програмаа хаагаад дахин оролдоно уу.'
+      : 'Камер асаахад алдаа гарлаа: ' + (err && err.message || err);
+    el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="sp"></span><button class="cbtn off" data-camoff="1">✕ Хаах</button></div><div class="vwrap"><div class="camerr">${esc(msg)}</div></div>`;
+  }
 }
 function setDisplay(on){
   S.display = on; document.body.classList.toggle('display', on);
