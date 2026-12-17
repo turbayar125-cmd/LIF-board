@@ -46,7 +46,6 @@ input,select,textarea{font:inherit;color:inherit}
 body.r-maxhub .tabs{visibility:hidden}
 body.r-maxhub #sync:not(.isbad),body.r-maxhub #btnSave,body.r-maxhub #btnReport{display:none!important}
 #btnCam span{margin-left:.3rem}
-body.r-viewer #btnCam{display:none!important}
 #camov{position:fixed;inset:0;z-index:120;background:#0b0f14;display:none;flex-direction:column}
 #camov.on{display:flex}
 #camov .camhead{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;color:#fff;background:#0b0f14;flex:none}
@@ -692,7 +691,9 @@ const CONFIG = {
   SUPABASE_URL: 'https://gtzkbyencvvrfunfwxvn.supabase.co',   // otpclicenses.mn-тэй ижил сан
   SUPABASE_ANON_KEY: 'sb_publishable_L_OS_lJuW7-4oWGw12uYzA_gB3nQnn5'
 };
-const BUILD = '2026-12-16c';
+const BUILD = '2026-12-17';
+const CAM_USERS = ['turbayar.o@premiumconcrete.mn'];
+const canCam = () => CAM_USERS.includes((S.user?.email || '').toLowerCase().trim());
 let sb = null;
 try{ if(window.supabase) sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); }catch(e){ console.warn(e); }
 
@@ -1017,6 +1018,7 @@ function applyRole(){
   if(S.role === 'viewer'){ S.edit = false; localStorage.setItem('lif:edit','0'); }
   else if(localStorage.getItem('lif:edit') !== '0') S.edit = true;
   if(S.role === 'maxhub' && S.tab !== 'dash'){ S.tab = 'dash'; if(typeof render === 'function') render(); }
+  const cb = $('#btnCam'); if(cb) cb.style.display = canCam() ? '' : 'none';
   $('#btnLogin').classList.toggle('hidden', !S.user); renderLoginBtn();
 }
 // MAXHUB: хурлын үеэр засна, гэхдээ өчигдрөөс өмнөх мэдээлэл түгжээтэй
@@ -2251,7 +2253,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
-  if(d.cam){ if(S.role === 'viewer') return; openCam(); return; }
+  if(d.cam){ if(!canCam()) return; openCam(); return; }
   if(d.camoff){ closeCam(); return; }
   if(d.camswap){ S.camIdx = d.camswap; openCam(true); return; }
   if(d.mz !== undefined){ S.mz = d.mz === '0' ? 1 : Math.max(1, Math.min(4, (S.mz||1) + (+d.mz) * 0.5)); render(); return; }
