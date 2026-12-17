@@ -692,7 +692,7 @@ const CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_L_OS_lJuW7-4oWGw12uYzA_gB3nQnn5'
 };
 const BUILD = '2026-12-17';
-const CAM_USERS = ['turbayar.o@premiumconcrete.mn'];
+const CAM_USERS = ['turbayar.o@premiumconcrete.mn', 'maxhub@premiumconcrete.mn'];
 const canCam = () => CAM_USERS.includes((S.user?.email || '').toLowerCase().trim());
 let sb = null;
 try{ if(window.supabase) sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); }catch(e){ console.warn(e); }
