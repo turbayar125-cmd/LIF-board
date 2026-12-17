@@ -2255,7 +2255,7 @@ document.addEventListener('click', e => {
   if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
   if(d.cam){ if(!canCam()) return; openCam(); return; }
   if(d.camoff){ closeCam(); return; }
-  if(d.camswap !== undefined){ S.camIdx = +d.camswap; openCam(true); return; }
+  if(d.camswap){ S.camIdx = d.camswap; openCam(true); return; }
   if(d.mz !== undefined){ S.mz = d.mz === '0' ? 1 : Math.max(1, Math.min(4, (S.mz||1) + (+d.mz) * 0.5)); render(); return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
   if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? (S._why || 'Боломжгүй') : 'Танд зөвхөн харах эрх байна', S.role === 'maxhub'); return; }
@@ -2424,20 +2424,13 @@ async function openCam(keepList){
     el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="sp"></span><button class="cbtn off" data-camoff="1">✕ Хаах</button></div><div class="vwrap"><div class="camerr">Энэ төхөөрөмж/браузер камер дэмжихгүй байна. Google Chrome ашиглаж, otpclif.mn-г https-ээр нээнэ үү.</div></div>`;
     return;
   }
-  el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="camlive"><i></i>LIVE</span><span class="sp"></span><span id="camselWrap"></span><button class="cbtn g" data-camswap="${S.camIdx||0}" id="camRetry" style="display:none">↻ Дахин оролдох</button><button class="cbtn off" data-camoff="1">⏹ Камер унтраах</button></div><div class="vwrap"><video id="camVid" autoplay playsinline muted class="mirror"></video><div class="camerr" id="camMsg" style="display:none"></div></div>`;
-  const showMsg = t => { const m = $('#camMsg'), v = $('#camVid'), r = $('#camRetry'); if(!m) return; m.innerHTML = t; m.style.display = ''; if(v) v.style.display = 'none'; if(r) r.style.display = ''; };
+  el.innerHTML = `<div class="camhead"><b>📹 Хурлын камер</b><span class="camlive"><i></i>LIVE</span><span class="sp"></span><span id="camselWrap"></span><button class="cbtn off" data-camoff="1">⏹ Камер унтраах</button></div><div class="vwrap"><video id="camVid" autoplay playsinline muted class="mirror"></video></div>`;
   try{
     camStop();
     const idx = S.camIdx || 0;
     const want = (camDevices[idx] && camDevices[idx].deviceId) ? { deviceId:{ exact:camDevices[idx].deviceId } } : { facingMode:'user' };
     camStream = await navigator.mediaDevices.getUserMedia({ video:want, audio:false });
     const v = $('#camVid'); v.srcObject = camStream;
-    // Камер холбогдсон ч дүрс ирэхгүй бол (хаалт, нууцлалын тохиргоо) мэдэгдэнэ
-    const track = camStream.getVideoTracks()[0];
-    if(track){ track.onmute = () => showMsg('📷 Камер хаалттай байна.<br><br>Камерын таг/хаалт нээлттэй эсэх, Windows → Тохиргоо → Нууцлал → Камер дээр зөвшөөрөл өгсөн эсэхийг шалгаад “↻ Дахин оролдох” дарна уу.'); }
-    const checkFrames = () => { const vd = $('#camVid'); if(!vd || !camStream) return; if(vd.videoWidth === 0 || (track && track.muted)) showMsg('📷 Камер холбогдсон ч дүрс ирэхгүй байна.<br><br>Камерын хаалт нээлттэй эсэх, өөр програм (Zoom, Teams…) камерыг эзэлсэн эсэх, Windows-ийн камерын зөвшөөрлийг шалгаад “↻ Дахин оролдох” дарна уу.'); };
-    v.onloadedmetadata = () => { v.play && v.play().catch(()=>{}); };
-    setTimeout(checkFrames, 1800);
     if(!keepList || !camDevices.length){
       const list = await navigator.mediaDevices.enumerateDevices();
       camDevices = list.filter(d => d.kind === 'videoinput');
