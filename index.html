@@ -443,6 +443,8 @@ body.night .ticker{background:linear-gradient(#ffffff,#eef5fb)} body.night .tick
 .gbox .note{text-align:center;margin:0 0 1rem}
 .gerr{color:var(--bad);font-weight:700;text-align:center;margin-top:.7rem;min-height:1.2em}
 body.r-viewer #btnEdit,body.r-viewer #btnSave{display:none}
+/* Зөвхөн харах хэрэглэгч: Dashboard-оос бусад цэс, Бүтэн дэлгэц, хадгалалтын төлөв, Excel тайлан харагдахгүй */
+body.r-viewer #tabs button:not([data-tab="dash"]),body.r-viewer #btnFull,body.r-viewer #sync,body.r-viewer #btnReport{display:none!important}
 body.r-maxhub [data-featimp],body.r-maxhub [data-featclr],body.r-maxhub [data-upimg],body.r-maxhub [data-photo],body.r-maxhub [data-tupl],body.r-maxhub [data-tuplrm],body.r-maxhub [data-safeimp],body.r-maxhub [data-saferm],body.r-maxhub [data-ghadd]{display:none!important}
 body.r-maxhub.locked .slotb.blank .plus,body.r-maxhub.locked [data-safeimp],body.r-maxhub.locked [data-actadd],body.r-maxhub.locked [data-gximp]{display:none!important}
 .lockbar{display:none} body.r-maxhub.locked .lockbar{display:inline-flex;align-items:center;gap:.3rem;font-weight:800;font-size:.85rem;background:#fee2e2;color:#7f1d1d;border-radius:2rem;padding:.3rem .7rem}
