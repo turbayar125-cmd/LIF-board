@@ -24,17 +24,21 @@ drop policy if exists "lif_roles_read" on public.lif_roles;
 create policy "lif_roles_read" on public.lif_roles for select to authenticated using (true);
 
 -- Засах эрх: ЗӨВХӨН доорх данснууд. Бусад хүн (otpclicenses.mn-ийн админ, хувийн имэйлтэй ажилтан)
--- lif_roles-д бүртгэлтэй бол зөвхөн ХАРНА (viewer), бүртгэлгүй бол орохгүй.
+-- lif_roles-д эсвэл ээлж солилтын (rc_members) идэвхтэй хэрэглэгч бол зөвхөн ХАРНА (viewer), бусад нь орохгүй.
 create or replace function public.lif_role() returns text
-language sql stable security definer set search_path = public as $$
-  select case
-    when x.e = any (array['turbayar.o@premiumconcrete.mn', 'turbayar125@gmail.com']) then 'admin'
-    when x.e = 'maxhub@premiumconcrete.mn' then 'maxhub'
-    when public.is_admin() or exists (select 1 from public.lif_roles r where lower(r.email) = x.e) then 'viewer'
-    else 'none'
-  end
-  from (select lower(coalesce(auth.jwt()->>'email', '')) as e) x;
-$$;
+language plpgsql stable security definer set search_path = public as $$
+declare e text := lower(coalesce(auth.jwt()->>'email', '')); ok boolean := false;
+begin
+  if e = any (array['turbayar.o@premiumconcrete.mn', 'turbayar125@gmail.com']) then return 'admin'; end if;
+  if e = 'maxhub@premiumconcrete.mn' then return 'maxhub'; end if;
+  if public.is_admin() or exists (select 1 from public.lif_roles r where lower(r.email) = e) then return 'viewer'; end if;
+  -- Ээлж солилтын (otpclicenses.mn) идэвхтэй хэрэглэгч бүр — зөвхөн харах
+  if to_regclass('public.rc_members') is not null then
+    execute 'select exists (select 1 from public.rc_members m where lower(m.email) = $1 and m.active)' into ok using e;
+    if ok then return 'viewer'; end if;
+  end if;
+  return 'none';
+end $$;
 grant execute on function public.lif_role() to authenticated;
 
 create or replace function public.lif_only() returns boolean
