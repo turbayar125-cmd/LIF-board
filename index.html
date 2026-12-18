@@ -857,6 +857,12 @@ async function cloudLoad(){
 }
 async function loadPeople(){
   try{
+    // Бүх ажилтны нэр, зураг (эрхээс үл хамааран) — lif_people(); байхгүй бол хүснэгтээс шууд
+    const r = await sb.rpc('lif_people');
+    if(!r.error && Array.isArray(r.data) && r.data.length){
+      S.people = r.data.map(x => ({ id:'e'+x.id, name:x.full_name, role:x.position||'', dept:x.dept||'', photo:x.photo_url||'' }));
+      localStorage.setItem('lif:people', JSON.stringify(S.people)); return;
+    }
     const [d,e] = await Promise.all([
       sb.from('departments').select('id,name'),
       sb.from('employees').select('id,full_name,position,photo_url,department_id,active').eq('active', true).order('full_name').range(0,1999)
