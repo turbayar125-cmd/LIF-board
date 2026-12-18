@@ -41,6 +41,19 @@ begin
 end $$;
 grant execute on function public.lif_role() to authenticated;
 
+-- LIF-д нэр, албан тушаал, зураг харуулах ажилтны жагсаалт. Ээлж солилтын хэрэглэгч сургалтын
+-- employees хүснэгтээс зөвхөн өөрийн албаа хардаг тул энэ функц бүх идэвхтэй ажилтныг (зөвхөн эдгээр талбарыг) өгнө.
+create or replace function public.lif_people() returns table(id bigint, full_name text, "position" text, photo_url text, dept text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if public.lif_role() = 'none' then return; end if;
+  return query select e.id, e.full_name::text, e.position::text, e.photo_url::text, d.name::text
+    from public.employees e left join public.departments d on d.id = e.department_id
+    where coalesce(e.active, true) order by e.full_name;
+end $$;
+revoke all on function public.lif_people() from public, anon;
+grant execute on function public.lif_people() to authenticated;
+
 create or replace function public.lif_only() returns boolean
 language sql stable security definer set search_path = public as $$
   select not public.is_admin() and exists (select 1 from public.lif_roles
