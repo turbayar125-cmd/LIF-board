@@ -540,6 +540,8 @@ body.view .mmeta .ad,body.r-viewer .mmeta .ad{display:none}
 .mapfit.zm{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
 .mapfit.zm .mapbox{margin:0;width:calc(min(100cqw, calc(100cqh * var(--ar,1.6))) * var(--mz))}
 .d-map .mapdash .mapfit.zm .mapbox{width:calc(var(--mz) * 100%)!important;height:calc(var(--mz) * 100%)!important;touch-action:pan-x pan-y}
+.daygrp{margin-top:.5rem}
+.dayhd{font-size:.78rem;font-weight:800;color:var(--mut);background:var(--y3,#fdf0cf);border-radius:.4rem;padding:.2rem .5rem;margin-bottom:.2rem;position:sticky;top:0}
 .seg.mapseg{display:inline-flex;gap:0;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
 .seg.mapseg .more{border-radius:0;margin:0}
 .seg.mapseg .more.on{background:var(--ink);color:#fff}
@@ -1586,11 +1588,18 @@ function viewMap(){
   const w = curWeek(), types = typesFor();
   const counts = pinTypes().map(t => [t, (w.map.markers||[]).filter(m=>m.c===t.code).length]);
   const col = c => (types.find(t=>t.code===c)||{}).color || '#111';
-  const pins = (w.map.markers||[]).filter(m => m.name).slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const pins = mapMarkers().filter(m => m.name).slice().sort((a,b) => (b.date||'').localeCompare(a.date||'') || firstName(a.name).localeCompare(firstName(b.name)));
   const banner = S.placing ? `<div class="placing">📍 <b>${esc(S.placing.name)}</b> — ярилцлага хийсэн байршил дээр нь дарна уу <button class="btn" data-placecancel="1">Болих</button></div>` : '';
+  // Pin-үүдийг тавигдсан өдрөөр нь бүлэглэнэ (сүүлийн өдөр дээрээ)
+  const dayLabel = ds => { if(!ds) return 'Огноогүй'; const d = parseYmd(ds); return `${ds.slice(5)} · ${DOWL[d.getDay()]}${ds === ymd(new Date()) ? ' (өнөөдөр)' : ''}`; };
+  const groups = []; pins.forEach(m => { const k = m.date || ''; let g = groups.find(x => x[0] === k); if(!g){ g = [k, []]; groups.push(g); } g[1].push(m); });
+  const rowHTML = m => `<button class="prow pinrow" data-pinfo="${m.id}">${avatar(personByName(m.name) || {name:m.name}, 'sm')}<div class="i"><b>${esc(m.name)}</b><small>${esc(m.c)}</small></div><span class="dotc" style="background:${col(m.c)}"></span></button>`;
+  const listHTML = S.mapDay
+    ? `<div class="plist" style="margin-top:.4rem">${pins.map(rowHTML).join('')}</div>`
+    : groups.map(([k, arr]) => `<div class="daygrp"><div class="dayhd">${esc(dayLabel(k))} · ${arr.length}</div><div class="plist">${arr.map(rowHTML).join('')}</div></div>`).join('');
   return `<div class="two" style="grid-template-columns:1fr 19rem">${panel('8','Field Map — ярилцлага хийсэн байршил', banner + mapTools() + `<div class="mapfit${(S.mz||1) > 1 ? ' zm' : ''}" style="height:calc(100% - ${S.placing?'7.4rem':'3.8rem'});--mz:${S.mz||1}">${mapHTML(false)}</div>`, {cls:'full', right:mapViewBtns() + mzCtl()})}
-    ${panel('', `📍 Энэ 7 хоногт (${pins.length}) · дарж устгана`, counts.map(([t,n]) => `<span class="tag" style="background:${esc(t.color)};font-size:.85rem;margin:0 .25rem .3rem 0;display:inline-block">${esc(t.code)} ${n}</span>`).join('') +
-      (pins.length ? `<div class="plist" style="margin-top:.4rem">${pins.map(m => `<button class="prow pinrow" data-pinfo="${m.id}">${avatar(personByName(m.name) || {name:m.name}, 'sm')}<div class="i"><b>${esc(m.name)}</b><small>${esc(m.c)} · ${esc(m.date||'')}</small></div><span class="dotc" style="background:${col(m.c)}"></span></button>`).join('')}</div>` : `<p class="note">${S.edit?'1) Дээрх өнгөт товчноос төрлөө (SI, CRM…) сонгоно. 2) Зураг дээр ярилцлага хийсэн газарт дарна. 3) Хүнээ сонгоход анивчдаг pin тавигдана.':'Pin алга'}</p>`) +
+    ${panel('', `📍 ${S.mapDay ? ymd(S.date).slice(5) + ' (' + pins.length + ')' : 'Энэ 7 хоногт (' + pins.length + ')'} · дарж устгана`, counts.map(([t,n]) => `<span class="tag" style="background:${esc(t.color)};font-size:.85rem;margin:0 .25rem .3rem 0;display:inline-block">${esc(t.code)} ${n}</span>`).join('') +
+      (pins.length ? listHTML : `<p class="note">${S.edit?'1) Дээрх өнгөт товчноос төрлөө (SI, CRM…) сонгоно. 2) Зураг дээр ярилцлага хийсэн газарт дарна. 3) Хүнээ сонгоход анивчдаг pin тавигдана.':'Pin алга'}</p>`) +
       `${S.edit?`<button class="btn" data-upimg="mapbg" style="width:100%;justify-content:center;margin-top:.6rem">Талбайн зураг солих</button>`:''}`, {cls:'full'})}</div>`;
 }
 function viewSet(){
