@@ -540,6 +540,10 @@ body.view .mmeta .ad,body.r-viewer .mmeta .ad{display:none}
 .mapfit.zm{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
 .mapfit.zm .mapbox{margin:0;width:calc(min(100cqw, calc(100cqh * var(--ar,1.6))) * var(--mz))}
 .d-map .mapdash .mapfit.zm .mapbox{width:calc(var(--mz) * 100%)!important;height:calc(var(--mz) * 100%)!important;touch-action:pan-x pan-y}
+.seg.mapseg{display:inline-flex;gap:0;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
+.seg.mapseg .more{border-radius:0;margin:0}
+.seg.mapseg .more.on{background:var(--ink);color:#fff}
+#zoomov .seg.mapseg .more{height:2.6rem;padding:0 1rem;font-size:1.05rem}
 .mzc{display:inline-flex;gap:.2rem;align-items:center} #zoomov .mzc{gap:.4rem} #zoomov .mzc .more{min-width:2.8rem;height:2.8rem;font-size:1.3rem} #zoomov .mzc .zp{font-size:1.05rem;min-width:3.6rem}.mzc .zp{font-weight:800;font-size:.8rem;min-width:2.6rem;text-align:center}
 #mxBack{display:none;position:fixed;left:1rem;bottom:1rem;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 body.r-maxhub.notdash #mxBack{display:inline-flex}
@@ -1021,7 +1025,7 @@ function ctxDate(d){
   if(d.tkedit || d.star || d.staradd || d.unstar || d.wladd || d.wlrm || d.rclose || d.rdel) return ymd(S.date);
   return weekEnd();
 }
-const VIEW_KEYS = ['selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
+const VIEW_KEYS = ['mapview','selday','mz','ghed','pinfo','zoom','zclose','zs','pmode','sarch','sweek','pk','pp','marker','feattpl','gxexp'];
 function roleBlocks(d, el){
   if(S.role === 'admin') return false;
   const keys = Object.keys(d).filter(k => !['tab','shift','close'].includes(k));
@@ -1238,7 +1242,7 @@ function renderZoom(){
   if(!el){ el = document.createElement('div'); el.id = 'zoomov'; document.body.appendChild(el); }
   const k = S.zoom, T = TOPS[k];
   if(k === 'map'){
-    el.innerHTML = `<div class="zh"><h2>📍 Field Map</h2><span class="sp"></span>${mzCtl()}<button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
+    el.innerHTML = `<div class="zh"><h2>📍 Field Map</h2>${mapViewBtns()}<span class="sp"></span>${mzCtl()}<button class="btn pri" data-zclose="1">✕ Жижигрүүлэх</button></div>
       <div class="zb" style="flex-direction:column;gap:.5rem">${S.placing ? `<div class="placing">📍 <b>${esc(S.placing.name)}</b> — байршил дээр нь дарна уу <button class="btn" data-placecancel="1">Болих</button></div>` : ''}${S.role !== 'viewer' ? mapTools() : ''}<div class="mapfit${(S.mz||1) > 1 ? ' zm' : ''}" style="flex:1;min-height:0;--mz:${S.mz||1}">${mapHTML(false)}</div></div>`;
     if(mapZInk) mapZInk.destroy(); const mm = el.querySelector('#mapMain'); mapZInk = mm ? new Ink(mm, () => curWeek().map.ink, true, 'map') : null;
     return;
@@ -1281,11 +1285,14 @@ function migrateMap(w, a){
 }
 const mzCtl = () => `<span class="mzc"><button class="more" data-mz="-1" title="Жижигрүүлэх">−</button><span class="zp">${Math.round((S.mz||1)*100)}%</span><button class="more" data-mz="1" title="Томруулах">+</button>${(S.mz||1) > 1 ? '<button class="more" data-mz="0" title="Анхны хэмжээ">⟲</button>' : ''}</span>`;
 const mzCls = () => (S.mz||1) > 1 ? ` zm" style="--mz:${S.mz}` : '';
+// Field Map харах горим: 'day' = тухайн өдөр, 'week' = 7 хоног бүтэн
+const mapMarkers = () => { const all = curWeek().map.markers || []; if(!S.mapDay) return all; const sel = ymd(S.date); return all.filter(m => !m.date || m.date === sel); };
+const mapViewBtns = () => `<span class="seg mapseg"><button class="more ${S.mapDay?'':'on'}" data-mapview="week" title="7 хоногийн бүх pin">7 хоног</button><button class="more ${S.mapDay?'on':''}" data-mapview="day" title="Тухайн өдрийн pin">Өдөр</button></span>`;
 function mapHTML(mini){
   const bg = peek('mapbg', ()=>({})).img, w = curWeek(), types = typesFor(), ar = mapAR();
   if(bg) migrateMap(w, ar); else if(w.map && !w.map.v) w.map.v = 2;
   const col = c => (types.find(t=>t.code===c)||{}).color || '#111';
-  return `<div class="mapbox ${mini?'mapmini':''}" id="${mini?'mapMini':'mapMain'}" style="--ar:${ar}">${bg?`<img src="${bg}" alt="">`:`<div class="empty" style="position:absolute;inset:0;border:0"><div><b>Талбайн зураг оруулаагүй</b>${mini?'':'Доорх “Талбайн зураг солих” товчоор оруулна'}</div></div>`}<canvas></canvas>${(w.map.markers||[]).map(m => pinHTML(m, col(m.c))).join('')}</div>`;
+  return `<div class="mapbox ${mini?'mapmini':''}" id="${mini?'mapMini':'mapMain'}" style="--ar:${ar}">${bg?`<img src="${bg}" alt="">`:`<div class="empty" style="position:absolute;inset:0;border:0"><div><b>Талбайн зураг оруулаагүй</b>${mini?'':'Доорх “Талбайн зураг солих” товчоор оруулна'}</div></div>`}<canvas></canvas>${mapMarkers().map(m => pinHTML(m, col(m.c))).join('')}</div>`;
 }
 // 📍 Ярилцлага хийсэн байршлын pin — анивчдаг
 function pinHTML(m, col){
@@ -1325,7 +1332,7 @@ function viewDash(){
     <div class="d-feat">${panel('★', `Онцлох ярилцлага${(() => { const n = featuredPeople().filter(p => starInfo(p.name).n > 0).length; return n ? ' · '+n+' хүн' : ''; })()}`, peopleListHTML(), {cls:'full', more:'people', right:'<button class="more" data-sarch="1" title="Өмнөх 7 хоногуудын од">🗂</button>'})}${panel('', `🟢 Ногоон малгайтан${ghList().length ? ' · '+ghList().length : ''}`, ghHTML(), {cls:'ghp', right: S.edit ? '<button class="more" data-ghadd="1" title="Ногоон малгайтан нэмэх">+</button>' : ''})}</div>
     <div class="d-grid">${panel('','Үндсэн хуваарь', gridBody(), {cls:'full', more:'grid', right: leaderChip()})}</div>
     <div class="d-map">
-      ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit${mzCls()}">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map', right:mzCtl() + '<button class="more" data-zoom="map" title="Бүтэн дэлгэцээр">⛶</button>'})}
+      ${panel('8','Field Map', (mbg ? `<div class="mapblur" style="background-image:url('${mbg}')"></div>` : '') + `<div class="mapfit${mzCls()}">${mapHTML(true)}</div>`, {cls:'mapdash', more:'map', right:mapViewBtns() + mzCtl() + '<button class="more" data-zoom="map" title="Бүтэн дэлгэцээр">⛶</button>'})}
       ${S.shift === 'night' ? '' : panel('⚡','Action', actHTML(), {cls:'actp', right:(S.edit ? '<button class="more" data-actadd="1" title="Action нэмэх">+</button>' : '') + '<button class="more" data-zoom="act" title="Томруулах">⛶</button>'})}
       ${panel('🛡','Safeday', safeHTML(), {cls:'safep', right:(S.edit ? '<button class="more" data-safeimp="1" title="Excel хүснэгт оруулах">⬆ Excel</button>' + (safeHas() ? '<button class="more" data-saferm="1" title="Оруулсан Excel-ийг устгах">🗑</button>' : '') : '') + '<button class="more" data-zoom="safe" title="Томруулах">⛶</button>'})}
     </div>
@@ -1581,7 +1588,7 @@ function viewMap(){
   const col = c => (types.find(t=>t.code===c)||{}).color || '#111';
   const pins = (w.map.markers||[]).filter(m => m.name).slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
   const banner = S.placing ? `<div class="placing">📍 <b>${esc(S.placing.name)}</b> — ярилцлага хийсэн байршил дээр нь дарна уу <button class="btn" data-placecancel="1">Болих</button></div>` : '';
-  return `<div class="two" style="grid-template-columns:1fr 19rem">${panel('8','Field Map — ярилцлага хийсэн байршил', banner + mapTools() + `<div class="mapfit${(S.mz||1) > 1 ? ' zm' : ''}" style="height:calc(100% - ${S.placing?'7.4rem':'3.8rem'});--mz:${S.mz||1}">${mapHTML(false)}</div>`, {cls:'full', right:mzCtl()})}
+  return `<div class="two" style="grid-template-columns:1fr 19rem">${panel('8','Field Map — ярилцлага хийсэн байршил', banner + mapTools() + `<div class="mapfit${(S.mz||1) > 1 ? ' zm' : ''}" style="height:calc(100% - ${S.placing?'7.4rem':'3.8rem'});--mz:${S.mz||1}">${mapHTML(false)}</div>`, {cls:'full', right:mapViewBtns() + mzCtl()})}
     ${panel('', `📍 Энэ 7 хоногт (${pins.length}) · дарж устгана`, counts.map(([t,n]) => `<span class="tag" style="background:${esc(t.color)};font-size:.85rem;margin:0 .25rem .3rem 0;display:inline-block">${esc(t.code)} ${n}</span>`).join('') +
       (pins.length ? `<div class="plist" style="margin-top:.4rem">${pins.map(m => `<button class="prow pinrow" data-pinfo="${m.id}">${avatar(personByName(m.name) || {name:m.name}, 'sm')}<div class="i"><b>${esc(m.name)}</b><small>${esc(m.c)} · ${esc(m.date||'')}</small></div><span class="dotc" style="background:${col(m.c)}"></span></button>`).join('')}</div>` : `<p class="note">${S.edit?'1) Дээрх өнгөт товчноос төрлөө (SI, CRM…) сонгоно. 2) Зураг дээр ярилцлага хийсэн газарт дарна. 3) Хүнээ сонгоход анивчдаг pin тавигдана.':'Pin алга'}</p>`) +
       `${S.edit?`<button class="btn" data-upimg="mapbg" style="width:100%;justify-content:center;margin-top:.6rem">Талбайн зураг солих</button>`:''}`, {cls:'full'})}</div>`;
@@ -2240,6 +2247,7 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if(d.close){ closeModal(); return; }
   if(d.shift){ if(S.shift !== d.shift){ const wasNow = ymd(S.date) === ymd(boardNow()); S.shift = d.shift; if(wasNow){ S.date = boardNow(); lastDay = ymd(S.date); } localStorage.setItem('lif:shift', S.shift); history.replaceState(null, '', '#' + S.shift); S.gridDraw = false; render(); toast(S.shift === 'night' ? '☾ Шөнийн ээлжийн самбар' : '☀ Өдрийн ээлжийн самбар'); } return; }
+  if(d.mapview){ S.mapDay = d.mapview === 'day'; render(); return; }
   if(d.mz !== undefined){ S.mz = d.mz === '0' ? 1 : Math.max(1, Math.min(4, (S.mz||1) + (+d.mz) * 0.5)); render(); return; }
   if(d.tab){ S.tab = d.tab; localStorage.setItem('lif:tab', S.tab); render(); $('#view').scrollTop = 0; return; }
   if(roleBlocks(d, t)){ toast(S.role === 'maxhub' ? (S._why || 'Боломжгүй') : 'Танд зөвхөн харах эрх байна', S.role === 'maxhub'); return; }
