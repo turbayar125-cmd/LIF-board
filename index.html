@@ -606,7 +606,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
 .full{height:100%}
 @media (max-width:700px){
   html{font-size:14px}
-  html,body{overflow-x:hidden} body{overflow-y:auto;height:auto;min-height:100%}
+  html,body{overflow-x:clip} body{overflow-y:visible;height:auto;min-height:100%}
   main{overflow:visible;padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom))}
   .top{position:sticky;top:0;z-index:30;flex-wrap:wrap;gap:.4rem .5rem;padding:calc(.4rem + env(safe-area-inset-top)) .6rem .4rem}
   .brand{flex:1} .brand>div{display:none} .brand .logo img{width:120px;height:auto}
@@ -639,6 +639,18 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   #zoomov .zh{flex-wrap:wrap;padding-top:calc(.7rem + env(safe-area-inset-top))}
   .sfcols{grid-template-columns:1fr} .pgrid{grid-template-columns:1fr}
 }
+.mjump,.mhome{display:none}
+@media (max-width:700px){
+  .mhome{display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:.7rem;background:rgba(255,255,255,.12);color:#fff;font-size:1.8rem;line-height:1;text-decoration:none;flex:none}
+  body.r-viewer .tabs{display:none}
+  .mjump:not([hidden]){display:flex;gap:.4rem;overflow-x:auto;position:sticky;top:var(--mtop,3.4rem);z-index:25;padding:.45rem .6rem;background:var(--bg,#eef3f8);scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 4px 10px rgba(10,30,60,.06)}
+  .mjump::-webkit-scrollbar{display:none}
+  .mjump button{flex:none;border:1px solid #c9d6e6;background:#fff;color:#16324f;border-radius:999px;padding:.45rem .85rem;font:inherit;font-size:.92rem;font-weight:600;cursor:pointer}
+  .mjump button.on{background:#16324f;color:#fff;border-color:#16324f}
+  .panel{border-radius:.9rem}
+  .sub{position:static}
+  #toasts{bottom:calc(1rem + env(safe-area-inset-bottom))}
+}
 @media (max-width:900px) and (min-width:701px){
   html{font-size:13px} body{overflow:auto} main{overflow:visible}
   .dash{display:flex;flex-direction:column;height:auto}
@@ -651,7 +663,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
 <body class="r-viewer">
 
 <header class="top">
-  <div class="brand"><span class="logo"><img src="logo-premium.png" alt="Premium" width="166" height="35"></span><div><b id="brandT">LEADERSHIP IN THE FIELD</b><small id="brandS">Engagements board · Premium</small></div></div>
+  <a class="mhome" href="https://otpclicenses.mn" aria-label="otpclicenses.mn руу буцах" title="Үндсэн нүүр (Ээлж солилт, Сургалт)">‹</a><div class="brand"><span class="logo"><img src="logo-premium.png" alt="Premium" width="166" height="35"></span><div><b id="brandT">LEADERSHIP IN THE FIELD</b><small id="brandS">Engagements board · Premium</small></div></div>
   <div class="shift" id="shiftSw"><button data-shift="day" title="Өдрийн ээлж">☀ Өдөр</button><button data-shift="night" title="Шөнийн ээлж">☾ Шөнө</button></div>
   <nav class="tabs" id="tabs"></nav>
   <button class="sbtn" id="mxBack" data-tab="dash">← Самбар руу буцах</button>
@@ -676,6 +688,7 @@ code{background:#f4f0e3;padding:.1rem .35rem;border-radius:.3rem;font-size:.9em}
   <button class="sbtn hidden" id="btnLogin"></button>
   <input type="file" id="restoreFile" accept="application/json" class="hidden">
 </div>
+<nav class="mjump" id="mjump" aria-label="Хэсэг рүү үсрэх"></nav>
 <main id="view"></main>
 <div id="modal"></div>
 <div id="toasts"></div>
@@ -1647,6 +1660,7 @@ function render(){
   const v = $('#view');
   const map = { dash:viewDash, prio:()=>viewCal('prio','1','Чухалчлах'), qual:()=>viewCal('qual','2','Чанар'), meet:viewMeet, grid:viewGrid, risk:viewRisk, people:viewPeople, sched:viewSched, map:viewMap, set:viewSet };
   v.innerHTML = (map[S.tab] || viewDash)();
+  buildJump();
   if(S.zoom) renderZoom();
   requestAnimationFrame(fitSafe);
   // ink mounts
@@ -1658,6 +1672,28 @@ function render(){
   const ig = $('#inkGrid'); if(ig) inks.push(new Ink(ig, () => (curWeek().gridInk = curWeek().gridInk || []), S.gridDraw && S.edit, 'grid'));
   const mapMain = $('#mapMain'); if(mapMain) inks.push(new Ink(mapMain, () => curWeek().map.ink, true, 'map'));
 }
+
+// Гар утас: Dashboard-ын хэсгүүд рүү үсрэх товчнууд (дээд хэсэгт наалдана)
+function buildJump(){
+  const nav = $('#mjump'); if(!nav) return;
+  if(S.tab !== 'dash' || innerWidth > 700){ nav.innerHTML = ''; nav.hidden = true; return; }
+  const seen = new Set(), items = [];
+  document.querySelectorAll('#view .panel').forEach((p, i) => {
+    const h = p.querySelector('.ph'); if(!h) return;
+    let t = (h.querySelector('b,h2,h3,.pt') || h).textContent.replace(/\s+/g, ' ').replace(/[›⛶]/g, '').trim();
+    if(t.length > 20) t = t.split(' ').slice(0, 2).join(' ');
+    if(!t || seen.has(t)) return; seen.add(t); p.id = p.id || 'mj' + i; items.push([p.id, t, p.getBoundingClientRect().top]);
+  });
+  items.sort((a, b) => a[2] - b[2]);   // утсан дээрх харагдах дарааллаар
+  nav.hidden = !items.length; document.documentElement.style.setProperty('--mtop', ($('.top')?.offsetHeight || 54) + 'px');
+  nav.innerHTML = items.map(([id, t]) => `<button type="button" data-jump="${id}">${esc(t)}</button>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const el = document.getElementById(b.dataset.jump); if(!el) return;
+  const off = ($('.top')?.offsetHeight || 0) + ($('#mjump')?.offsetHeight || 0) + 8;
+  window.scrollTo({ top:el.getBoundingClientRect().top + scrollY - off, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.querySelectorAll('#mjump button').forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ inline:'center', block:'nearest' }); }, true);
+addEventListener('resize', () => { clearTimeout(window.__mjT); window.__mjT = setTimeout(buildJump, 150); });
 
 function fitGrid(){
   fitRO.disconnect();
