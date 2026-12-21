@@ -865,7 +865,16 @@ async function pushDirty(){
   else setSync('ok');
 }
 async function cloudLoad(){
-  const { data, error } = await sb.from('lif_docs').select('key,data,client_t');
+  // Egress хэмнэх: тэмдгүүдийг татаж, энэ төхөөрөмж дээр хуучирсан баримтын агуулгыг л татна
+  const st = await sb.from('lif_docs').select('key,client_t');
+  let data = st.data, error = st.error;
+  if(!error){
+    const need = data.filter(r => { const loc = S.docs[r.key]; return !loc || (r.client_t||0) !== (loc.t||0); }).map(r => r.key);
+    const full = [];
+    for(let i = 0; i < need.length && !error; i += 50){ const q = await sb.from('lif_docs').select('key,data,client_t').in('key', need.slice(i, i + 50)); if(q.error) error = q.error; else full.push(...q.data); }
+    const byKey = new Map(full.map(r => [r.key, r]));
+    data = data.map(r => byKey.get(r.key) || { key:r.key, client_t:r.client_t, data:S.docs[r.key]?.data, same:true });
+  }
   if(error){ console.warn(error); S.cloud = false; setSync('bad', error.code==='42P01' ? 'lif_docs хүснэгт алга — SQL ажиллуулна уу' : 'Cloud уншиж чадсангүй'); return false; }
   const seen = new Set();
   for(const r of data){
@@ -941,7 +950,11 @@ function runMigrations(){
 setInterval(async () => {
   if(!S.cloud || S.dirty.size || S.drawing) return;
   const keys = [actKey(), 'settings', wkey(), mkey(), SK('risks'), 'schedule', SK('riskimg'), 'mapbg', 'featured', SK('stars'), dkey(), safeKey(S.shift)];
-  const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', keys);
+  // Egress хэмнэх: эхлээд зөвхөн хугацааны тэмдгийг (жижиг) татаж, өөрчлөгдсөн баримтын агуулгыг л дараа нь татна
+  const { data:st } = await sb.from('lif_docs').select('key,client_t').in('key', keys);
+  const need = (st||[]).filter(r => !PEND.has(r.key) && (!S.docs[r.key] || (r.client_t||0) !== (S.docs[r.key].t||0))).map(r => r.key);
+  if(!need.length) return;
+  const { data } = await sb.from('lif_docs').select('key,data,client_t').in('key', need);
   let ch = false;
   for(const r of data||[]){ const loc = S.docs[r.key]; if(PEND.has(r.key)) continue; if(!loc || (r.client_t||0) !== (loc.t||0)){ S.docs[r.key] = {data:r.data, t:r.client_t||0}; saveLocal(r.key); ch = true; } }
   if(ch && !$('#modal').classList.contains('open')) render();
