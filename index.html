@@ -946,11 +946,13 @@ async function startCloud(){
   const ok = await cloudLoad();
   await loadPeople();
   if(ok){ S.cloud = true; try{ runMigrations(); }catch(e){ console.warn(e); } subscribe(); if(S.dirty.size) queuePush(); else setSync('ok'); }
-  if(S.demo) enterDemo();
+  if(S.demo && S.role === 'viewer') enterDemo(); else if(S.demo){ S.demo = false; cleanDemoHash(); }
   render();
 }
 // ===== Туршилтын (demo) горим: бусад багт үзүүлэх — бүх үйлдэл ажиллана, cloud-д хадгалахгүй =====
+function cleanDemoHash(){ if(/demo/.test(location.hash)){ try{ history.replaceState(null,'', location.pathname); }catch(e){ try{ location.hash=''; }catch(_){} } } }
 function enterDemo(){
+  if(S.role === 'maxhub'){ S.demo = false; cleanDemoHash(); applyRole(); return; }  // MAXHUB хэзээ ч туршилтад орохгүй — засаж, хадгалж байх ёстой
   S.demo = true; S.cloud = false;
   if(channel && sb){ try{ sb.removeChannel(channel); channel = null; }catch(e){} }
   if(!/demo/.test(location.hash)) { try{ history.replaceState(null,'','#demo'); }catch(e){ location.hash = 'demo'; } }
@@ -2510,9 +2512,9 @@ document.addEventListener('fullscreenchange', () => { if(!document.fullscreenEle
 $('#btnLogin').onclick = () => { if(!S.user) return showGate();
   openModal(`<div class="mh"><h2>${esc(S.user.email||'')}</h2><button class="x" data-close="1">×</button></div><div class="mb"><p>Эрх: <b>${({admin:'Admin — бүх зүйлийг засна',maxhub:'MAXHUB — зөвхөн тэмдэглэгээ',viewer:'Хэрэглэгч — зөвхөн харна'})[S.role]}</b></p>
       <p class="note">Хувилбар: <b>${BUILD}</b> · Cloud: <b>${S.cloud ? 'холбогдсон' : 'холбогдоогүй'}</b> · Хадгалагдаагүй өөрчлөлт: <b>${PEND.size}</b>${PEND.size ? ' (' + esc([...PEND].join(', ')) + ')' : ''}</p></div>
-    <button class="btn" id="lgDemo" style="width:100%;justify-content:center;background:#7c3aed;color:#fff;margin-bottom:.5rem">🧪 Туршилтын горим — бусад багт үзүүлэх</button>
+    ${S.role === 'maxhub' ? '' : '<button class="btn" id="lgDemo" style="width:100%;justify-content:center;background:#7c3aed;color:#fff;margin-bottom:.5rem">🧪 Туршилтын горим — бусад багт үзүүлэх</button>'}
     <div class="mf"><button class="btn" id="lgSync">⬆ Одоо cloud руу илгээх</button><button class="btn" id="lgReload">↻ Cloud-оос дахин татах</button><span style="flex:1"></span><button class="btn danger" id="lgOut">Гарах</button></div>`, 'sm');
-  $('#lgDemo').onclick = () => { closeModal(); enterDemo(); };
+  { const ld = $('#lgDemo'); if(ld) ld.onclick = () => { closeModal(); enterDemo(); }; }
   $('#lgSync').onclick = async () => { PEND.forEach(k => S.dirty.add(k)); closeModal(); await pushDirty(); toast(PEND.size ? 'Зарим өөрчлөлт хадгалагдсангүй: ' + [...PEND].join(', ') : 'Бүх өөрчлөлт cloud-д хадгалагдлаа', !!PEND.size); };
   $('#lgReload').onclick = async () => { closeModal(); setSync('busy','Ачаалж байна…'); if(await cloudLoad()){ render(); setSync('ok'); toast('Cloud-оос шинэчлэгдлээ'); } };
   $('#lgOut').onclick = async () => { await sb.auth.signOut(); closeModal(); S.user = null; S.cloud = false; if(channel) sb.removeChannel(channel); startCloud(); }; };
