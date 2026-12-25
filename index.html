@@ -870,7 +870,7 @@ async function pushDirty(){
     for(const k of bad){ const r = (data||[]).find(x => x.key === k); S.docs[k] = r ? { data:r.data, t:r.client_t||0 } : { data:{}, t:0 }; saveLocal(k); }
     render();
     if(locked.length) toast('🔒 Өмнөх мэдээлэл түгжээтэй — өөрчлөлт хадгалагдсангүй', true);
-    if(denied.length) toast('Энэ хэсгийг өөрчлөх эрх алга: ' + denied.join(', '), true);
+    if(denied.length) toast('⚠ Серверт хадгалах эрх алга. MAXHUB (maxhub@premiumconcrete.mn) бүртгэлээр нэвтэрсэн эсэхээ шалгана уу. Хэвээр бол админд хандаж lif_setup.sql-ийг дахин ажиллуулна уу.', true);
   }
   if(retry){ setSync('bad', 'Cloud-д хадгалж чадсангүй — дахин оролдож байна'); setTimeout(queuePush, 15000); }
   else setSync('ok');
