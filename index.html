@@ -553,6 +553,38 @@ body.view .mmeta .ad,body.r-viewer .mmeta .ad{display:none}
 .mapday em{font-style:normal;font-size:.62rem;font-weight:800;background:var(--ink);color:#fff;border-radius:.6rem;padding:0 .3rem;margin-top:.05rem}
 .mapday.on{background:var(--ink);color:#fff;border-color:var(--ink)} .mapday.on i{color:#e5e7eb} .mapday.on em{background:#fff;color:var(--ink)}
 #zoomov .mapday{font-size:1rem;padding:.5rem} #zoomov .mapday i{font-size:.85rem} #zoomov .mapday em{font-size:.8rem}
+
+/* === Хураангуй харагдац === */
+.sumv{display:flex;flex-direction:column;gap:.8rem;padding:.2rem}
+.sumhead{font-size:1.4rem;font-weight:800;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.sumhead span{font-size:.95rem;font-weight:700;color:var(--mut)}
+.skpirow{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+@media(max-width:900px){.skpirow{grid-template-columns:repeat(2,1fr)}}
+.skpi{position:relative;background:var(--card,#fff);border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem .7rem 1.1rem;overflow:hidden}
+.skpi i{position:absolute;left:0;top:0;bottom:0;width:6px}
+.skpi b{display:block;font-size:2rem;font-weight:800;line-height:1.1}
+.skpi span{color:var(--mut);font-size:.85rem;font-weight:600}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.sumgrid .sumtop{grid-column:1 / -1}
+@media(max-width:900px){.sumgrid{grid-template-columns:1fr}}
+.sbars{display:flex;flex-direction:column;gap:.5rem;padding:.3rem 0}
+.sbar{display:flex;align-items:center;gap:.6rem}
+.sbar .bc{width:3rem;font-weight:800;font-size:.9rem;flex:none}
+.sbar .bt{flex:1;background:#f1f5f9;border-radius:.5rem;height:1.3rem;overflow:hidden}
+.sbar .bt i{display:block;height:100%;border-radius:.5rem;min-width:3px}
+.sbar b{width:2.2rem;text-align:right;font-weight:800}
+.sdonw{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.3rem}
+.sdon{width:150px;height:150px;flex:none}
+.sleg{display:flex;flex-direction:column;gap:.4rem;font-weight:700}
+.sleg i{display:inline-block;width:1rem;height:1rem;border-radius:.25rem;margin-right:.4rem;vertical-align:-1px}
+.scal{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem;color:var(--mut);margin-left:auto}
+.stlist{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}
+@media(max-width:700px){.stlist{grid-template-columns:1fr}}
+.strow{display:flex;align-items:center;gap:.5rem;padding:.3rem .2rem;border-bottom:1px solid var(--line)}
+.strow .srk{width:1.4rem;font-weight:800;color:var(--mut);text-align:center}
+.strow .i{flex:1;min-width:0}.strow .i b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.strow .stt{font-weight:800}.strow .stt em{font-style:normal;color:var(--mut);font-size:.72rem;margin-left:.15rem}
+.strow .sst{font-weight:800;color:#d97706;min-width:2.4rem;text-align:right}
 .daygrp{margin-top:.5rem}
 .dayhd{font-size:.78rem;font-weight:800;color:var(--mut);background:var(--y3,#fdf0cf);border-radius:.4rem;padding:.2rem .5rem;margin-bottom:.2rem;position:sticky;top:0}
 .seg.mapseg{display:inline-flex;gap:0;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
@@ -1039,7 +1071,7 @@ function calCount(obj){ let g=0,r=0; for(const v of Object.values(obj||{})){ if(
 
 /* ================= render: chrome ================= */
 const TABS = [
-  ['dash','','Dashboard'], ['prio','','Чухалчлах'], ['qual','','Чанар'], ['grid','','Үндсэн хуваарь'], ['sched','','Чухалчлах сэдэв'],
+  ['dash','','Dashboard'], ['sum','📊','Хураангуй'], ['prio','','Чухалчлах'], ['qual','','Чанар'], ['grid','','Үндсэн хуваарь'], ['sched','','Чухалчлах сэдэв'],
   ['meet','','Өндөр эрсдэлтэй ажил'], ['risk','','SI Хуваарь'], ['people','','Хүмүүс'], ['map','','Field Map'], ['set','⚙','Тохиргоо']
 ];
 function renderChrome(){
@@ -1372,6 +1404,36 @@ function pinHTML(m, col){
 }
 
 /* ================= views ================= */
+function viewSummary(){
+  const w = curWeek(), types = typesFor(), st = weekStats(w), wk = weekKey(S.date), ds = weekDays(S.date);
+  const tc = {}; for(const [code,g] of Object.entries(w.grid||{})) for(const arr of Object.values(g)) for(const e of (arr||[])) if(e && e.name) tc[code] = (tc[code]||0) + 1;
+  const tR = types.map(t => ({ code:t.code, name:t.name, color:t.color||'#888', count:tc[t.code]||0 }));
+  const maxC = Math.max(1, ...tR.map(t => t.count));
+  const stars = starLog().filter(e => starWeek(e) === wk);
+  const pins = (w.map?.markers||[]).filter(m => m.name);
+  const mm = curMonth(), c1 = calCount(mm.prio), c2 = calCount(mm.qual);
+  const top = Object.entries(st.perName||{}).map(([n,v]) => ({ name:n, total:(v.ok||0)+(v.miss||0)+(v.plan||0), stars: starInfo(n,wk).n })).filter(p => p.total).sort((a,b) => b.total-a.total || b.stars-a.stars || a.name.localeCompare(b.name)).slice(0,10);
+  const comp = st.ok+st.miss ? Math.round(st.ok*100/(st.ok+st.miss)) : null;
+  const safe = (peek(safeKey(S.shift),()=>({})).list||[]).length;
+  const risks = (peek(SK('risks'),()=>({list:[]})).list||[]).length;
+  const acts = (peek(actKey(),()=>({list:[]})).list||[]).length;
+  const gh = (peek(SK('greenhat'),()=>({list:[]})).list||[]).filter(g=>!g.away).length;
+  const kpi = (n,l,c) => `<div class="skpi"><i style="background:${c}"></i><b>${n}</b><span>${esc(l)}</span></div>`;
+  const kpis = [kpi(st.ok+st.miss+st.plan,'Нийт engagement','#1d4ed8'),kpi(st.people,'Оролцсон хүн','#0891b2'),kpi(comp===null?'—':comp+'%','Гүйцэтгэл (✓)','#16a34a'),kpi(stars.length,'Онцлох од','#d97706'),kpi(pins.length,'Field Map pin','#7c3aed'),kpi(gh,'Ногоон малгайтан','#65a30d'),kpi(risks,'Эрсдэл','#dc2626'),kpi(acts,'Action','#0ea5e9')].join('');
+  const bars = tR.map(t => `<div class="sbar"><span class="bc">${t.code}</span><div class="bt"><i style="width:${Math.max(t.count/maxC*100,2)}%;background:${t.color}"></i></div><b>${t.count}</b></div>`).join('');
+  const tot = (st.ok+st.miss)||1, okA = st.ok/tot*360, R=52, C=2*Math.PI*R, okLen=st.ok/tot*C;
+  const donut = `<svg viewBox="0 0 140 140" class="sdon"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#dc2626" stroke-width="20"/><circle cx="70" cy="70" r="${R}" fill="none" stroke="#16a34a" stroke-width="20" stroke-dasharray="${okLen} ${C}" transform="rotate(-90 70 70)"/><text x="70" y="70" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="800" fill="#0f172a">${comp===null?'—':comp+'%'}</text></svg>`;
+  const topHTML = top.length ? top.map((p,i) => { const pp = personByName(p.name)||{name:p.name}; return `<div class="strow"><span class="srk">${i+1}</span>${avatar(pp,'sm')}<div class="i"><b>${esc(p.name)}</b></div><span class="stt">${p.total}<em>eng</em></span><span class="sst">★${p.stars}</span></div>`; }).join('') : '<p class="note">Мэдээлэл алга</p>';
+  return `<div class="sumv">
+    <div class="sumhead">📊 Хураангуй <span>${wk} · ${S.shift==='night'?'☾ Шөнө':'☀ Өдөр'} · ${ds[0].getMonth()+1}/${ds[0].getDate()}–${ds[6].getMonth()+1}/${ds[6].getDate()}</span></div>
+    <div class="skpirow">${kpis}</div>
+    <div class="sumgrid">
+      ${panel('','Engagement — төрлөөр',`<div class="sbars">${bars}</div>`,{cls:'full'})}
+      ${panel('','Гүйцэтгэл (✓ / ✗)',`<div class="sdonw">${donut}<div class="sleg"><span><i style="background:#16a34a"></i>✓ ${st.ok}</span><span><i style="background:#dc2626"></i>✗ ${st.miss}</span></div><div class="scal"><div>Чухалчлах <b style="color:#16a34a">${c1.g}</b>/<b style="color:#dc2626">${c1.r}</b></div><div>Чанар <b style="color:#16a34a">${c2.g}</b>/<b style="color:#dc2626">${c2.r}</b></div><div>Safeday оруулсан: <b>${safe}</b></div></div></div>`,{cls:'full'})}
+      ${panel('','Шилдэг 10 (engagement-ээр)',`<div class="stlist">${topHTML}</div>`,{cls:'full sumtop'})}
+    </div>
+  </div>`;
+}
 function viewDash(){
   const w = curWeek(), st = weekStats(w), m = curMonth(), p = calCount(m.prio), q = calCount(m.qual);
   const crit = (peek(SK('risks'), ()=>({list:[]})).list||[]).filter(r => !r.closed && r.level==='crit').length;
@@ -1700,7 +1762,7 @@ function render(){
   renderChrome();
   inks.forEach(i => i.destroy()); inks = [];
   const v = $('#view');
-  const map = { dash:viewDash, prio:()=>viewCal('prio','1','Чухалчлах'), qual:()=>viewCal('qual','2','Чанар'), meet:viewMeet, grid:viewGrid, risk:viewRisk, people:viewPeople, sched:viewSched, map:viewMap, set:viewSet };
+  const map = { dash:viewDash, sum:viewSummary, prio:()=>viewCal('prio','1','Чухалчлах'), qual:()=>viewCal('qual','2','Чанар'), meet:viewMeet, grid:viewGrid, risk:viewRisk, people:viewPeople, sched:viewSched, map:viewMap, set:viewSet };
   v.innerHTML = (map[S.tab] || viewDash)();
   buildJump();
   if(S.zoom) renderZoom();
