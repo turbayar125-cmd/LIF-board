@@ -1997,6 +1997,41 @@ function starArchive(){
 }
 
 /* ================= Excel → онцлох жагсаалт ================= */
+let exceljsP = null;
+function loadExcelJS(){
+  if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
+  return exceljsP = exceljsP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; sc.onload = () => ok(window.ExcelJS); sc.onerror = () => { exceljsP = null; no(new Error('ExcelJS ачаалсангүй')); }; document.head.appendChild(sc); });
+}
+function dlBlob(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+// Тайлангийн "Хураангуй" — dashboard график (Excel-д зураг болж ордог)
+function drawSummaryCanvas(d){
+  const W=1600,H=1060, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
+  const F=(s,b)=>`${b?'bold ':''}${s}px Arial, "DejaVu Sans", sans-serif`;
+  const rr=(X,Y,Wd,Hd,r)=>{ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+Wd,Y,X+Wd,Y+Hd,r); x.arcTo(X+Wd,Y+Hd,X,Y+Hd,r); x.arcTo(X,Y+Hd,X,Y,r); x.arcTo(X,Y,X+Wd,Y,r); x.closePath(); };
+  const panel=(X,Y,Wd,Hd,title)=>{ rr(X,Y,Wd,Hd,16); x.fillStyle='#ffffff'; x.fill(); x.lineWidth=2; x.strokeStyle='#e2e8f0'; x.stroke(); x.fillStyle='#0f172a'; x.font=F(20,true); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(title,X+24,Y+38); x.strokeStyle='#f1f5f9'; x.beginPath(); x.moveTo(X+24,Y+52); x.lineTo(X+Wd-24,Y+52); x.stroke(); };
+  x.fillStyle='#1d1d1b'; x.fillRect(0,0,W,96); x.fillStyle='#ffd60a'; x.fillRect(0,0,10,96);
+  x.fillStyle='#fff'; x.font=F(34,true); x.textBaseline='middle'; x.fillText(d.title,40,40);
+  x.font=F(20); x.fillStyle='#e5e7eb'; x.fillText(`${d.period}  \u00b7  ${d.shift}`,40,72);
+  const kpis=[['\u041d\u0438\u0439\u0442 engagement',d.total,'#1d4ed8'],['\u041e\u0440\u043e\u043b\u0446\u0441\u043e\u043d \u0445\u04af\u043d',d.people,'#0891b2'],['\u0413\u04af\u0439\u0446\u044d\u0442\u0433\u044d\u043b',(d.ok+d.miss?Math.round(d.ok*100/(d.ok+d.miss))+'%':'\u2014'),'#16a34a'],['\u041e\u043d\u0446\u043b\u043e\u0445 \u043e\u0434',d.stars,'#d97706'],['Field Map pin',d.pins,'#7c3aed']];
+  const kw=(W-80-4*16)/5, ky=116, kh=104;
+  kpis.forEach((k,i)=>{ const kx=40+i*(kw+16); rr(kx,ky,kw,kh,14); x.fillStyle='#f8fafc'; x.fill(); x.lineWidth=2; x.strokeStyle='#e2e8f0'; x.stroke(); x.fillStyle=k[2]; x.fillRect(kx,ky,6,kh); x.fillStyle='#0f172a'; x.font=F(40,true); x.textAlign='left'; x.textBaseline='alphabetic'; x.fillText(String(k[1]),kx+22,ky+58); x.fillStyle='#64748b'; x.font=F(17); x.fillText(k[0],kx+22,ky+88); });
+  const lx=40,ly=252,lw=740,lh=360; panel(lx,ly,lw,lh,'Engagement \u2014 \u0442\u04e9\u0440\u043b\u04e9\u04e9\u0440');
+  const ts=d.types.filter(t=>t.count>0); const maxC=Math.max(1,...ts.map(t=>t.count));
+  const bx=lx+30, by=ly+70, bw=lw-150, bh=lh-110, rowh=bh/Math.max(ts.length,1);
+  ts.forEach((t,i)=>{ const yy=by+i*rowh+rowh*0.15, hh=rowh*0.7, ww=(t.count/maxC)*bw; x.fillStyle='#0f172a'; x.font=F(16,true); x.textAlign='left'; x.textBaseline='middle'; x.fillText(t.code, lx+30, yy+hh/2); x.fillStyle=t.color||'#888'; rr(bx+60,yy,Math.max(ww,2),hh,6); x.fill(); x.fillStyle='#0f172a'; x.font=F(16,true); x.fillText(String(t.count), bx+60+Math.max(ww,2)+10, yy+hh/2); });
+  const rx=800,ry=252,rw=W-40-800,rh=360; panel(rx,ry,rw,rh,'\u0413\u04af\u0439\u0446\u044d\u0442\u0433\u044d\u043b (\u2713 / \u2717)');
+  const cx=rx+150, cy=ry+rh/2+10, rad=110, tot=d.ok+d.miss||1; const segs=[['\u2713',d.ok,'#16a34a'],['\u2717',d.miss,'#dc2626']]; let a0=-Math.PI/2;
+  segs.forEach(sg=>{ const a1=a0+(sg[1]/tot)*Math.PI*2; x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,rad,a0,a1); x.closePath(); x.fillStyle=sg[2]; x.fill(); a0=a1; });
+  x.beginPath(); x.arc(cx,cy,rad*0.58,0,Math.PI*2); x.fillStyle='#fff'; x.fill(); x.fillStyle='#0f172a'; x.font=F(34,true); x.textAlign='center'; x.textBaseline='middle'; x.fillText((d.ok+d.miss?Math.round(d.ok*100/(d.ok+d.miss))+'%':'\u2014'),cx,cy);
+  let lgy=ry+70; x.textAlign='left'; segs.forEach(sg=>{ x.fillStyle=sg[2]; rr(cx+180,lgy-12,22,22,5); x.fill(); x.fillStyle='#0f172a'; x.font=F(18); x.textBaseline='middle'; x.fillText(`${sg[0]}  ${sg[1]}`,cx+212,lgy); lgy+=36; });
+  lgy+=10; x.fillStyle='#334155'; x.font=F(16,true); x.fillText('\u0427\u0443\u0445\u0430\u043b\u0447\u043b\u0430\u0445  GREEN/RED',cx+180,lgy); lgy+=26; x.font=F(16); x.fillStyle='#16a34a'; x.fillText(`\u2587 ${d.cal.g1}`,cx+180,lgy); x.fillStyle='#dc2626'; x.fillText(`\u2587 ${d.cal.r1}`,cx+260,lgy); lgy+=30;
+  x.fillStyle='#334155'; x.font=F(16,true); x.fillText('\u0427\u0430\u043d\u0430\u0440  GREEN/RED',cx+180,lgy); lgy+=26; x.font=F(16); x.fillStyle='#16a34a'; x.fillText(`\u2587 ${d.cal.g2}`,cx+180,lgy); x.fillStyle='#dc2626'; x.fillText(`\u2587 ${d.cal.r2}`,cx+260,lgy);
+  const tx=40,ty=636,tw=W-80,th=H-636-30; panel(tx,ty,tw,th,'\u0428\u0438\u043b\u0434\u044d\u0433 10 (engagement-\u044d\u044d\u0440)');
+  const tp=d.top.slice(0,10); const maxT=Math.max(1,...tp.map(p=>p.total)); const colW=(tw-60)/2;
+  tp.forEach((p,i)=>{ const col=i<5?0:1, row=i%5; const ox=tx+30+col*colW, oy=ty+66+row*((th-80)/5); x.fillStyle='#64748b'; x.font=F(15,true); x.textAlign='left'; x.textBaseline='middle'; x.fillText(String(i+1), ox, oy); x.fillStyle='#0f172a'; x.font=F(16,true); x.fillText(p.name.length>22?p.name.slice(0,21)+'\u2026':p.name, ox+28, oy); const barY=oy+14, barW=colW-320, ww=(p.total/maxT)*barW; x.fillStyle='#dbeafe'; rr(ox+28,barY-6,barW,12,6); x.fill(); x.fillStyle='#1d4ed8'; rr(ox+28,barY-6,Math.max(ww,3),12,6); x.fill(); x.fillStyle='#0f172a'; x.font=F(15,true); x.fillText(`${p.total} eng \u00b7 \u2605${p.stars}`, ox+28+barW+12, oy); });
+  return c;
+}
 let xlsxP = null;
 function loadXLSX(){
   if(window.XLSX) return Promise.resolve(window.XLSX);
@@ -2284,20 +2319,55 @@ async function exportReport(per, shSel){
       ['Эрсдэлийн бүртгэл', rowsRisk.length], [],
       ['ШИЛДЭГ 10 (engagement-ээр)'], ['#', 'Нэр', 'Engagement', 'Од'], ...people.slice(0,10).map((p,i) => [i+1, p.name, p.total, p.stars])
     ];
-    const wb = XLSX.utils.book_new();
-    const add = (name, aoa, widths, filter) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if(widths) ws['!cols'] = widths.map(w => ({ wch:w })); if(filter && aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:aoa.length-1, c:aoa[0].length-1} }) }; XLSX.utils.book_append_sheet(wb, ws, name); };
-    add('Хураангуй', sum, [42, 28, 14, 8]);
-    add('Engagement', [['Огноо','Гараг','Ээлж','Код','Төрөл','Нэр','1-р тэмдэг','2-р тэмдэг','Critical Risk','Тэмдэглэл'], ...rowsE], [22,10,8,7,28,28,10,10,30,30], true);
-    add('Хүн тус бүр', [['#','Нэр','Албан тушаал','Алба','Ээлж', ...allCodes, 'Нийт','✓','✗','Од','Pin'], ...pRows], [5,28,24,10,12, ...allCodes.map(() => 7), 8,6,6,6,6], true);
-    add('Онцлох од', [['Огноо','Гараг','Ээлж','Нэр'], ...rowsStar], [12,10,8,30], true);
-    add('Чухалчлах-Чанар', [['Огноо','Ээлж','1 Чухалчлах','2 Чанар'], ...rowsCal], [12,8,14,14], true);
-    add('Эрсдэл', [['Огноо','Ээлж','Түвшин','Тайлбар','Байршил','Хариуцагч','Төлөв'], ...rowsRisk], [12,8,16,50,16,18,12], true);
-    add('Field Map', [['Огноо','Ээлж','Код','Төрөл','Нэр'], ...rowsPin], [12,8,7,28,30], true);
-    add('Өндөр эрсдэлтэй ажил', [['7 хоног','Ээлж','Мөр','Critical Risk (CRM)','Байнга хийгддэггүй ажил','Өмнө нь хийгдэж байгаагүй ажил'], ...rowsMeet], [12,8,10,60,14,16], true);
-    add('Action', [['7 хоног','Ээлж','Хийх ажил','Хариуцагч','Хугацаа','Төлөв'], ...rowsAct], [12,8,60,24,12,12], true);
-    add('Safeday', [['7 хоног','Ээлж','Нэр','Албан тушаал','Ярилцлага оруулсан'], ...rowsSafe.sort((x,y) => x[0].localeCompare(y[0]) || y[4]-x[4])], [12,8,30,26,12], true);
-    add('Чиглүүлэгч', [['Огноо','Ээлж','Чиглүүлэгч'], ...rowsLead.sort((a,b) => a[0].localeCompare(b[0]))], [12,8,80], true);
-    XLSX.writeFile(wb, `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`);
+    const fname = `LIF-тайлан-${R.file}${shSel === 'both' ? '' : '-' + (shSel === 'day' ? 'odor' : 'shono')}.xlsx`;
+    rowsSafe.sort((x,y) => x[0].localeCompare(y[0]) || y[4]-x[4]); rowsLead.sort((a,b) => a[0].localeCompare(b[0]));
+    // Өгөгдлийн хуудсууд: [нэр, толгой, мөрүүд, өргөн, шүүлтүүр]
+    const SHEETS = [
+      ['Engagement', ['Огноо','Гараг','Ээлж','Код','Төрөл','Нэр','1-р тэмдэг','2-р тэмдэг','Critical Risk','Тэмдэглэл'], rowsE, [22,10,8,7,28,28,10,10,30,30], true],
+      ['Хүн тус бүр', ['#','Нэр','Албан тушаал','Алба','Ээлж', ...allCodes, 'Нийт','✓','✗','Од','Pin'], pRows, [5,28,24,10,12, ...allCodes.map(() => 7), 8,6,6,6,6], true],
+      ['Онцлох од', ['Огноо','Гараг','Ээлж','Нэр'], rowsStar, [12,10,8,30], true],
+      ['Чухалчлах-Чанар', ['Огноо','Ээлж','1 Чухалчлах','2 Чанар'], rowsCal, [12,8,14,14], true],
+      ['Эрсдэл', ['Огноо','Ээлж','Түвшин','Тайлбар','Байршил','Хариуцагч','Төлөв'], rowsRisk, [12,8,16,50,16,18,12], true],
+      ['Field Map', ['Огноо','Ээлж','Код','Төрөл','Нэр'], rowsPin, [12,8,7,28,30], true],
+      ['Өндөр эрсдэлтэй ажил', ['7 хоног','Ээлж','Мөр','Critical Risk (CRM)','Байнга хийгддэггүй ажил','Өмнө нь хийгдэж байгаагүй ажил'], rowsMeet, [12,8,10,60,14,16], true],
+      ['Action', ['7 хоног','Ээлж','Хийх ажил','Хариуцагч','Хугацаа','Төлөв'], rowsAct, [12,8,60,24,12,12], true],
+      ['Safeday', ['7 хоног','Ээлж','Нэр','Албан тушаал','Ярилцлага оруулсан'], rowsSafe, [12,8,30,26,12], true],
+      ['Чиглүүлэгч', ['Огноо','Ээлж','Чиглүүлэгч'], rowsLead, [12,8,80], true]
+    ];
+    // Хураангуй графикийг зурж, ExcelJS-ээр зураг болгон суулгана (бололцоогүй бол SheetJS хүснэгт)
+    let sumImg = null;
+    try{ sumImg = drawSummaryCanvas({
+      title:'LEADERSHIP IN THE FIELD — ТАЙЛАН', period:R.label, shift: shSel === 'both' ? 'Өдөр + Шөнө' : SN[shSel],
+      types: settings().types.map(t => ({ code:t.code, name:t.name, color:t.color || '#888', count:cnt(t.code) })),
+      total: rowsE.length, people: people.filter(p => p.total).length, ok, miss,
+      stars: rowsStar.length, pins: rowsPin.length, cal:{ g1, r1, g2, r2 },
+      top: people.slice(0,10).map(p => ({ name:p.name, total:p.total, stars:p.stars }))
+    }); }catch(e){ console.warn('summary image', e); }
+    let EXL = null; if(sumImg) try{ EXL = await loadExcelJS(); }catch(e){ console.warn('ExcelJS', e); }
+    if(EXL && sumImg){
+      const wb = new EXL.Workbook();
+      const ws0 = wb.addWorksheet('Хураангуй'); ws0.columns = [{width:42},{width:28},{width:14},{width:8}];
+      const imgId = wb.addImage({ base64: sumImg.toDataURL('image/png'), extension:'png' });
+      const iw = 1000, ih = Math.round(iw * sumImg.height / sumImg.width);
+      ws0.addImage(imgId, { tl:{ col:0, row:0 }, ext:{ width:iw, height:ih } });
+      for(let i = 0; i < Math.ceil(ih/18) + 3; i++) ws0.addRow([]);
+      sum.forEach(r => { const row = ws0.addRow(r); if(r.length === 1 && typeof r[0] === 'string' && /ТАЙЛАН|ШИЛДЭГ/.test(r[0])) row.font = { bold:true, size:13 }; if(r[0] === 'ҮЗҮҮЛЭЛТ' || r[0] === '#') row.font = { bold:true }; });
+      for(const [name, header, rows, widths, filter] of SHEETS){
+        const ws = wb.addWorksheet(name, { views:[{ state:'frozen', ySplit:1 }] });
+        ws.columns = widths.map(w => ({ width:w }));
+        const hr = ws.addRow(header); hr.eachCell(c => { c.font = { bold:true, color:{ argb:'FFFFFFFF' } }; c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF1D1D1B' } }; });
+        rows.forEach(r => ws.addRow(r));
+        if(filter && rows.length) ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:rows.length + 1, column:header.length } };
+      }
+      const buf = await wb.xlsx.writeBuffer();
+      dlBlob(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname);
+    } else {
+      const wb = XLSX.utils.book_new();
+      const add = (name, aoa, widths, filter) => { const ws = XLSX.utils.aoa_to_sheet(aoa); if(widths) ws['!cols'] = widths.map(w => ({ wch:w })); if(filter && aoa.length > 1) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:aoa.length-1, c:aoa[0].length-1} }) }; XLSX.utils.book_append_sheet(wb, ws, name); };
+      add('Хураангуй', sum, [42, 28, 14, 8]);
+      for(const [name, header, rows, widths, filter] of SHEETS) add(name, [header, ...rows], widths, filter);
+      XLSX.writeFile(wb, fname);
+    }
     toast(`Тайлан татлаа: ${rowsE.length} engagement`);
   }catch(err){ console.warn(err); toast(err.message || 'Тайлан гаргаж чадсангүй', true); }
 }
